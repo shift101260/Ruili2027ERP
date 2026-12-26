@@ -4,10 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>睿立集團｜ERP 管理系統</title>
-    <link rel="stylesheet" href="css/variables.css">
-    <link rel="stylesheet" href="css/layout.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ruili: {
+                            bg: '#F5F4F0',
+                            cardBg: '#FFFFFF',
+                            brand: '#C59B63',
+                            brandHover: '#B38952',
+                            sidebar: '#242321',
+                            dark: '#2C2A29',
+                            border: '#E5E2DC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
         .login-overlay {
             position: fixed;
@@ -111,69 +130,6 @@
             text-align: center;
             min-height: 1.2em;
         }
-        .sidebar-brand {
-            padding: 1.25rem 1rem;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
-        }
-        .sidebar-brand h1 {
-            color: var(--ruili-brand);
-            font-size: 1.2rem;
-            margin: 0;
-        }
-        .branch-badge {
-            display: inline-block;
-            margin-top: 0.4rem;
-            padding: 0.2rem 0.6rem;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            background-color: rgba(197, 155, 99, 0.2);
-            color: var(--ruili-brand);
-        }
-        .sidebar-nav {
-            padding: 0.75rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.35rem;
-            overflow-y: auto;
-        }
-        .nav-item {
-            width: 100%;
-            text-align: left;
-            background: transparent;
-            border: none;
-            color: #d1d5db;
-            padding: 0.75rem 0.9rem;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .nav-item:hover {
-            background-color: rgba(255,255,255,0.06);
-            color: #ffffff;
-        }
-        .nav-item.active {
-            background-color: var(--ruili-brand);
-            color: #ffffff;
-            font-weight: 600;
-        }
-        .sidebar-footer {
-            padding: 1rem;
-            border-top: 1px solid rgba(255,255,255,0.08);
-        }
-        .btn-logout {
-            width: 100%;
-            padding: 0.6rem;
-            background: transparent;
-            border: 1px solid rgba(255,255,255,0.2);
-            color: #d1d5db;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .btn-logout:hover {
-            border-color: var(--ruili-brand);
-            color: var(--ruili-brand);
-        }
         .mobile-overlay {
             display: none;
             position: fixed;
@@ -184,31 +140,19 @@
         .mobile-overlay.show {
             display: block;
         }
-        .mobile-header-bar {
-            display: none;
-        }
-        @media (max-width: 768px) {
-            .mobile-header-bar {
-                display: flex;
-            }
-        }
         .card-frame {
             background: var(--ruili-card-bg);
             border: 1px solid var(--ruili-border);
             border-radius: 12px;
             padding: 1.25rem 1.5rem;
             margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
         }
         .hidden {
             display: none !important;
         }
     </style>
 </head>
-<body>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden bg-[#F5F4F0] text-stone-800">
 
     <!-- 1. 登入畫面 -->
     <div id="login-screen" class="login-overlay">
@@ -239,97 +183,98 @@
     <!-- 2. 手機版側邊欄遮罩 -->
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
-    <!-- 3. 左側邊欄 -->
+    <!-- 3. 左側邊欄（典雅香檳金設計） -->
     <aside class="ruili-sidebar text-stone-300 flex flex-col justify-between h-full w-56 bg-[#242321] shrink-0">
-    <div class="flex-1 flex flex-col min-h-0">
-        <!-- 品牌 Logo 區（第一張圖的典雅設計） -->
-        <div class="p-4 border-b border-stone-800/80 flex items-center space-x-3 shrink-0">
-            <div class="btn-gold w-9 h-9 rounded-xl flex items-center justify-center font-bold text-base shadow-sm text-white bg-[#C59B63]">睿</div>
-            <div>
-                <h1 class="text-white font-semibold tracking-wider text-sm leading-tight">睿立集團</h1>
-                <p class="text-[10px] text-stone-400 tracking-wider mt-0.5">RUILI Group ERP</p>
-            </div>
-        </div>
-        
-        <!-- 選單區 -->
-        <nav id="nav-menu" class="p-3 space-y-1.5 text-xs overflow-y-auto flex-1 custom-scrollbar">
-            <button onclick="switchModule('hq-cases', this)" class="nav-btn active w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl bg-[#C59B63] text-white font-medium transition">
-                <i class="fa-solid fa-layer-group w-4 text-center"></i>
-                <span>總部案件管理</span>
-            </button>
-
-            <button onclick="switchModule('renwu-cases', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
-                <i class="fa-solid fa-building-user w-4 text-center text-stone-400"></i>
-                <span>仁武案件管理</span>
-            </button>
-
-            <!-- 案件分類（摺疊選單） -->
-            <div class="pt-1 pb-1">
-                <button onclick="const el=document.getElementById('case-cat-list'); const ch=document.getElementById('case-cat-chevron'); el.classList.toggle('hidden'); ch.classList.toggle('rotate-90');" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-2 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
-                    <span>案件分類</span>
-                    <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200"></i>
-                </button>
-                <div id="case-cat-list" class="hidden space-y-1 mt-1 pl-3 border-l border-stone-700/60 ml-4">
-                    <button onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
-                        <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件資料表</span>
-                    </button>
-                    <button onclick="switchModule('real-estate-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
-                        <i class="fa-solid fa-house-chimney w-3.5 text-center"></i><span>不動產買賣案件</span>
-                    </button>
+        <div class="flex-1 flex flex-col min-h-0">
+            <!-- 品牌 Logo 區 -->
+            <div class="p-4 border-b border-stone-800/80 flex items-center space-x-3 shrink-0">
+                <div class="btn-gold w-9 h-9 rounded-xl flex items-center justify-center font-bold text-base shadow-sm text-white bg-[#C59B63]">睿</div>
+                <div>
+                    <h1 class="text-white font-semibold tracking-wider text-sm leading-tight">睿立集團</h1>
+                    <p class="text-[10px] text-stone-400 tracking-wider mt-0.5">RUILI Group ERP</p>
                 </div>
             </div>
+            
+            <!-- 選單區 -->
+            <nav id="nav-menu" class="p-3 space-y-1.5 text-xs overflow-y-auto flex-1 custom-scrollbar">
+                <button onclick="switchModule('hq-cases', this)" class="nav-btn active w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl bg-[#C59B63] text-white font-medium transition">
+                    <i class="fa-solid fa-layer-group w-4 text-center"></i>
+                    <span>總部案件管理</span>
+                </button>
 
-            <div class="border-t border-stone-800/80 my-2"></div>
+                <button onclick="switchModule('renwu-cases', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-building-user w-4 text-center text-stone-400"></i>
+                    <span>仁武案件管理</span>
+                </button>
 
-            <!-- 彩色圖示功能區（對齊第一張圖風格） -->
-            <button onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
-                <i class="fa-solid fa-toolbox w-4 text-center text-sky-400"></i>
-                <span>工具專區</span>
-            </button>
+                <!-- 案件分類（摺疊選單） -->
+                <div class="pt-1 pb-1">
+                    <button onclick="const el=document.getElementById('case-cat-list'); const ch=document.getElementById('case-cat-chevron'); el.classList.toggle('hidden'); ch.classList.toggle('rotate-90');" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-2 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
+                        <span>案件分類</span>
+                        <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200"></i>
+                    </button>
+                    <div id="case-cat-list" class="hidden space-y-1 mt-1 pl-3 border-l border-stone-700/60 ml-4">
+                        <button onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件資料表</span>
+                        </button>
+                        <button onclick="switchModule('real-estate-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-house-chimney w-3.5 text-center"></i><span>不動產買賣案件</span>
+                        </button>
+                    </div>
+                </div>
 
-            <button onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
-                <i class="fa-solid fa-receipt w-4 text-center text-purple-400"></i>
-                <span>自填支出</span>
-            </button>
+                <div class="border-t border-stone-800/80 my-2"></div>
 
-            <button onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
-                <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-amber-400"></i>
-                <span>試算專區</span>
-            </button>
-        </nav>
-    </div>
+                <!-- 彩色圖示功能區 -->
+                <button onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-toolbox w-4 text-center text-sky-400"></i>
+                    <span>工具專區</span>
+                </button>
 
-    <!-- 底部身分與登出區 -->
-    <div class="p-3 border-t border-stone-800/80 bg-[#242321] shrink-0 space-y-2.5">
-        <div class="flex items-center justify-between text-[11px] text-stone-400 px-1">
-            <span class="truncate" id="user-email-display">ruili1101108@gmail.com</span>
-            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0 ml-2" title="系統連線中"></span>
+                <button onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-receipt w-4 text-center text-purple-400"></i>
+                    <span>自填支出</span>
+                </button>
+
+                <button onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-amber-400"></i>
+                    <span>試算專區</span>
+                </button>
+            </nav>
         </div>
-        <button onclick="handleLogout()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
-            安全登出
-        </button>
-    </div>
-</aside>
 
-    <!-- 4. 主畫面區域 -->
-    <main id="ruili-main" class="ruili-main hidden">
-        <div class="mobile-header-bar">
+        <!-- 底部身分與登出區 -->
+        <div class="p-3 border-t border-stone-800/80 bg-[#242321] shrink-0 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] text-stone-400 px-1">
+                <span class="truncate" id="user-email-display">ruili1101108@gmail.com</span>
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0 ml-2" title="系統連線中"></span>
+            </div>
+            <button onclick="handleLogout()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
+                安全登出
+            </button>
+        </div>
+    </aside>
+
+    <!-- 4. 主畫面區域（並排自適應） -->
+    <main id="ruili-main" class="ruili-main flex-1 flex flex-col min-w-0 h-full overflow-y-auto hidden">
+        <!-- 手機版頂部列 -->
+        <div class="mobile-header-bar md:hidden flex items-center justify-between px-4 py-3 bg-[#2C2A29] text-white shrink-0">
             <button id="mobile-menu-btn" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">☰</button>
-            <span id="mobile-page-title" style="font-weight:600;">總部案件管理</span>
+            <span id="mobile-page-title" style="font-weight:600; font-size:0.95rem;">總部案件管理</span>
             <span style="width:24px;"></span>
         </div>
 
-        <div class="ruili-container">
-            <header class="card-frame">
+        <div class="ruili-container p-4 md:p-6 max-w-7xl w-full mx-auto">
+            <header class="card-frame flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h2 id="page-title" style="margin:0; font-size:1.35rem; color:var(--ruili-dark);">總部案件管理</h2>
+                    <h2 id="page-title" style="margin:0; font-size:1.35rem; font-weight:700; color:var(--ruili-dark);">總部案件管理</h2>
                 </div>
-                <div style="display:flex; gap:0.5rem; align-items:center;">
+                <div class="flex gap-2 items-center">
                     <input type="text" id="case-search-input" class="form-input" placeholder="搜尋客戶名稱 / 案號..." style="width:240px;">
                 </div>
             </header>
 
-            <section id="view-content" class="card-frame" style="display:block;">
+            <section id="view-content" class="card-frame block">
                 <p style="margin:0; color:#6b6661;">系統已連線至安全驗證環境，請選擇左側功能開始操作。</p>
             </section>
         </div>
