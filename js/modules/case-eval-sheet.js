@@ -238,7 +238,7 @@
                             </div>
                             <div>
                                 <label class="block font-bold text-stone-600 mb-1">案件名稱 <span class="text-rose-500">*</span></label>
-                                <input type="text" id="ev-name" placeholder="例：芊進塑膠興業" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
+                                <input type="text" id="ev-name" placeholder="例：睿立資產管理顧問" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -253,7 +253,7 @@
                         </div>
                         <div>
                             <label class="block font-bold text-stone-600 mb-1">案件地址</label>
-                            <input type="text" id="ev-address" placeholder="例：高雄市路竹區下坑里大德路277巷86弄13號" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
+                            <input type="text" id="ev-address" placeholder="例：高雄市苓雅區新光路38號30樓之2" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
                         </div>
                         <div>
                             <label class="block font-bold text-stone-600 mb-1">案件說明</label>
