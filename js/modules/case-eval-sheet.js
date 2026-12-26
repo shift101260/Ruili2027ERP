@@ -204,7 +204,6 @@
                             <div class="min-w-0 flex-1">
                                 <div class="font-bold text-sm text-[#2C2A29] truncate">${esc(item.caseName)}</div>
                                 <div class="text-xs text-[#C59B63] font-semibold mt-0.5">${esc(item.serviceItem || '未填服務項目')}</div>
-                                <div class="text-[11px] text-stone-400 font-mono mt-0.5">建檔：${esc(item.date || '未填')} ・ 報價：${esc(item.quote || '未填')} ・ 照片 ${item.photos?.length || 0} 張</div>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <button type="button" onclick="window.printEvalSheet('${item.id}')" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white rounded-lg text-xs font-bold cursor-pointer">
