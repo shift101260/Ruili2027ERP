@@ -192,6 +192,25 @@
         .case-header-desc {
             display: none !important;
         }
+        /* 所有欄位完整展開，不因字數多變成內部滾輪 */
+        #editCaseModal textarea,
+        #view-content textarea,
+        .auto-expand-field {
+            overflow: hidden !important;
+            resize: none !important;
+            max-height: none !important;
+            height: auto;
+            field-sizing: content;
+            white-space: pre-wrap !important;
+            word-break: break-word !important;
+        }
+        #editCaseModal .truncate,
+        #view-content .truncate {
+            overflow: visible !important;
+            text-overflow: clip !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+        }
     </style>
 </head>
 <body class="bg-[#F5F4F0] text-stone-800" style="display: flex; flex-direction: row; height: 100vh; overflow: hidden; margin: 0;">
@@ -524,22 +543,22 @@
                             </div>
                         </div>
 
-                        <!-- 案件說明 & 總部評估 -->
+                        <!-- 案件說明 & 總部評估（完整展開，不設內部滾輪） -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">案件說明</label>
-                                <textarea id="edit-case-description" rows="2" placeholder="此案件已被代辦收取65%頭期後已消失3年" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                <textarea id="edit-case-description" rows="4" placeholder="此案件已被代辦收取65%頭期後已消失3年" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">總部評估</label>
-                                <textarea id="edit-case-hq-eval" rows="2" placeholder="此案件可承接，目前估價100萬，其他注意事項" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                <textarea id="edit-case-hq-eval" rows="4" placeholder="此案件可承接，目前估價100萬，其他注意事項" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
                             </div>
                         </div>
 
-                        <!-- 案件即時資訊 -->
+                        <!-- 案件即時資訊（完整展開，不設內部滾輪） -->
                         <div>
                             <label class="block text-[11px] font-bold text-stone-600 mb-1">案件即時資訊</label>
-                            <textarea id="edit-case-note" rows="2" placeholder="9/5已會同技師現勘" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                            <textarea id="edit-case-note" rows="4" placeholder="9/5已會同技師現勘" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
                         </div>
 
                         <!-- 應備文件清單 -->
@@ -755,7 +774,7 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-stone-600 mb-1">特別約定事項</label>
-                            <textarea id="edit-case-special-terms" rows="3" placeholder="請輸入合約相關的特殊條件、付款期程或業務備註..." class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                            <textarea id="edit-case-special-terms" rows="4" placeholder="請輸入合約相關的特殊條件、付款期程或業務備註..." class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                             <div class="flex items-center gap-4 text-xs">
@@ -1001,12 +1020,30 @@
                 .replace(/'/g, '&#39;');
         }
 
+        // 讓所有 textarea 自動撐開，完整顯示內容、不出現內部滾輪
+        window.autoGrowTextareas = function(root = document) {
+            root.querySelectorAll('textarea').forEach(ta => {
+                ta.style.height = 'auto';
+                ta.style.maxHeight = 'none';
+                ta.style.overflow = 'hidden';
+                const minH = (Number(ta.getAttribute('rows')) || 2) * 20 + 16;
+                ta.style.height = Math.max(ta.scrollHeight, minH) + 'px';
+            });
+        };
+
+        document.addEventListener('input', (e) => {
+            if (e.target && e.target.tagName === 'TEXTAREA') {
+                window.autoGrowTextareas(e.target.parentElement || document);
+            }
+        });
+
         // 開啟 / 強制關閉彈窗
         window.openEditModal = function(id) {
             const modal = document.getElementById(id || 'editCaseModal');
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.style.display = 'flex';
+                requestAnimationFrame(() => window.autoGrowTextareas(modal));
             }
         };
         window.forceCloseEditModal = function() {
@@ -1066,7 +1103,6 @@
                 window.recalcInstallments();
                 window.recalcFinanceSummary();
             } else if (tab === 'survey') {
-                // 若三個容器都還沒有列，自動各補 1 筆空白列
                 const landC = document.getElementById('land-rows-container');
                 if (landC && landC.children.length === 0 && typeof window.addLandRow === 'function') window.addLandRow();
                 const regC = document.getElementById('reg-building-rows-container');
@@ -1074,6 +1110,7 @@
                 const unregC = document.getElementById('unreg-building-rows-container');
                 if (unregC && unregC.children.length === 0 && typeof window.addUnregBuildingRow === 'function') window.addUnregBuildingRow();
             }
+            requestAnimationFrame(() => window.autoGrowTextareas(document.getElementById('editCaseModal') || document));
         };
 
         // 從「基本資料」直接跳轉到「案件調查」的指定區塊
@@ -1145,7 +1182,7 @@
             row.innerHTML = `
                 <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer m-0">
                     <input type="checkbox" class="w-4 h-4 accent-[#C59B63] shrink-0 rounded cursor-pointer">
-                    <span class="text-xs text-stone-700 truncate">${escapeHtml(labelText)}</span>
+                    <span class="text-xs text-stone-700 break-words whitespace-normal">${escapeHtml(labelText)}</span>
                 </label>
                 <button type="button" onclick="this.closest('div').remove()" class="text-stone-400 hover:text-rose-500 bg-transparent border-0 cursor-pointer p-1" title="刪除">
                     <i class="fa-regular fa-trash-can text-xs"></i>
@@ -1161,13 +1198,13 @@
                 now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
                 dt.value = now.toISOString().slice(0, 16);
             }
-            // 收款期程日期留白，收到款項後自行填寫
             const docContainer = document.getElementById('doc-checklist-container');
             if (docContainer && docContainer.children.length === 0) {
                 window.addDocCheckItem('納管核准函');
                 window.addDocCheckItem('特定工廠登記證');
             }
             window.switchModalTab('basic');
+            window.autoGrowTextareas(document.getElementById('editCaseModal') || document);
         };
 
         window.openGoogleMap = function() {
@@ -1233,6 +1270,7 @@
                 } else {
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
                 }
+                requestAnimationFrame(() => window.autoGrowTextareas(viewContent));
             }
 
             if (window.innerWidth < 768) {
