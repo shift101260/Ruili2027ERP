@@ -176,6 +176,21 @@
             color: #C59B63;
             border-bottom-color: #C59B63;
         }
+        /* 讓案件列表頂部工具列按鈕強制維持同一排不換行 */
+        #view-content .flex-wrap {
+            flex-wrap: nowrap !important;
+            overflow-x: auto;
+        }
+        #view-content button,
+        #view-content select {
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        /* 隱藏多餘副標題說明文字 */
+        #view-content > div > div > div > p,
+        .case-header-desc {
+            display: none !important;
+        }
     </style>
 </head>
 <body class="bg-[#F5F4F0] text-stone-800" style="display: flex; flex-direction: row; height: 100vh; overflow: hidden; margin: 0;">
@@ -596,14 +611,14 @@
                         </div>
                     </div>
 
-                    <!-- 二、收款期程 -->
+                    <!-- 二、收款期程（日期預設留白，收到款項後自行填寫） -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center justify-between border-b border-stone-100 pb-2.5">
                             <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
                                 <i class="fa-regular fa-calendar-check text-[#C59B63]"></i>
                                 <span>二、收款期程</span>
                             </div>
-                            <span class="text-[11px] text-stone-400">依上方簽約金額按各期 % 自動換算</span>
+                            <span class="text-[11px] text-stone-400">依上方簽約金額按各期 % 自動換算（日期請於收款後自行填寫）</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -661,7 +676,7 @@
                         </div>
                     </div>
 
-                    <!-- 三、供應商案件成本 -->
+                    <!-- 三、供應商案件成本（前兩格改為自填輸入框） -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center justify-between border-b border-stone-100 pb-2.5">
                             <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
@@ -677,12 +692,12 @@
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                             <div>
-                                <div class="text-[11px] font-bold text-stone-600 mb-1">總報價金額 (自動)</div>
-                                <div id="summary-total-quote" class="px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl font-mono font-bold text-stone-800">NT$ 0</div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">總報價金額 (自填)</label>
+                                <input type="number" id="supplier-quote-1" min="0" oninput="recalcFinanceSummary()" placeholder="NT$ 0" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl font-mono font-bold text-stone-800 text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
                             <div>
-                                <div class="text-[11px] font-bold text-stone-600 mb-1">稅後總金額 (自動)</div>
-                                <div id="summary-after-tax" class="px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl font-mono font-bold text-stone-800">NT$ 0</div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">稅後總金額 (自填)</label>
+                                <input type="number" id="supplier-quote-2" min="0" oninput="recalcFinanceSummary()" placeholder="NT$ 0" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl font-mono font-bold text-stone-800 text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
                             <div>
                                 <div class="text-[11px] font-bold text-stone-600 mb-1">簽約總金額 (自動)</div>
@@ -805,7 +820,7 @@
             'calculator': '試算專區'
         };
 
-        // 強制關閉彈窗（解決被外部 JS 覆蓋導致關不掉的問題）
+        // 強制關閉彈窗
         window.forceCloseEditModal = function() {
             const modal = document.getElementById('editCaseModal');
             if (modal) {
@@ -820,7 +835,6 @@
                 modal.style.display = 'none';
             }
         };
-        // 按 Esc 也可以關閉彈窗
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') window.forceCloseEditModal();
         });
@@ -891,29 +905,20 @@
             container.appendChild(row);
         };
 
-        // 自動計算財務總覽（三、供應商案件成本）
+        // 自動計算簽約總金額與案件總利潤
         window.recalcFinanceSummary = function() {
-            const quoteRaw = (document.getElementById('quote-price-amount')?.value || '').replace(/,/g, '');
-            const quoteVal = Number(quoteRaw) || 0;
             const contractVal = Number(document.getElementById('contract-amount')?.value) || 0;
             const commissionVal = Number(document.getElementById('edit-case-commission')?.value) || 0;
-            const isTaxIncluded = document.querySelector('input[name="tax-option"]:checked')?.value === 'included';
 
             let supplierTotal = 0;
             document.querySelectorAll('.supplier-cost').forEach(el => {
                 supplierTotal += Number(el.value) || 0;
             });
 
-            const afterTax = isTaxIncluded ? contractVal : Math.round(contractVal * 1.05);
             const profit = contractVal - supplierTotal - commissionVal;
-
             const fmt = (n) => 'NT$ ' + Math.round(n).toLocaleString();
-            const qEl = document.getElementById('summary-total-quote');
-            const tEl = document.getElementById('summary-after-tax');
             const cEl = document.getElementById('summary-contract-total');
             const pEl = document.getElementById('summary-total-profit');
-            if (qEl) qEl.textContent = fmt(quoteVal);
-            if (tEl) tEl.textContent = fmt(afterTax);
             if (cEl) cEl.textContent = fmt(contractVal);
             if (pEl) pEl.textContent = fmt(profit);
         };
@@ -951,16 +956,7 @@
                 now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
                 dt.value = now.toISOString().slice(0, 16);
             }
-            const today = new Date().toISOString().slice(0, 10);
-            for (let i = 1; i <= 4; i++) {
-                const d = document.getElementById(`inst-${i}-date`);
-                if (d && !d.value) d.value = today;
-            }
-            const signD = document.getElementById('edit-case-sign-date');
-            const closeD = document.getElementById('edit-case-close-date');
-            if (signD && !signD.value) signD.value = today;
-            if (closeD && !closeD.value) closeD.value = today;
-
+            // 收款期程日期留白，收到款項後自行填寫
             const docContainer = document.getElementById('doc-checklist-container');
             if (docContainer && docContainer.children.length === 0) {
                 window.addDocCheckItem('納管核准函');
