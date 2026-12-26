@@ -240,29 +240,76 @@
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
     <!-- 3. 左側邊欄 -->
-    <aside id="ruili-sidebar" class="ruili-sidebar hidden">
-        <div>
-            <div class="sidebar-brand">
-                <h1>睿立集團 ERP</h1>
-                <span id="current-branch-badge" class="branch-badge">高雄總公司</span>
+    <aside class="ruili-sidebar text-stone-300 flex flex-col justify-between h-full w-56 bg-[#242321] shrink-0">
+    <div class="flex-1 flex flex-col min-h-0">
+        <!-- 品牌 Logo 區（第一張圖的典雅設計） -->
+        <div class="p-4 border-b border-stone-800/80 flex items-center space-x-3 shrink-0">
+            <div class="btn-gold w-9 h-9 rounded-xl flex items-center justify-center font-bold text-base shadow-sm text-white bg-[#C59B63]">睿</div>
+            <div>
+                <h1 class="text-white font-semibold tracking-wider text-sm leading-tight">睿立集團</h1>
+                <p class="text-[10px] text-stone-400 tracking-wider mt-0.5">RUILI Group ERP</p>
+            </div>
+        </div>
+        
+        <!-- 選單區 -->
+        <nav id="nav-menu" class="p-3 space-y-1.5 text-xs overflow-y-auto flex-1 custom-scrollbar">
+            <button onclick="switchModule('hq-cases', this)" class="nav-btn active w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl bg-[#C59B63] text-white font-medium transition">
+                <i class="fa-solid fa-layer-group w-4 text-center"></i>
+                <span>總部案件管理</span>
+            </button>
+
+            <button onclick="switchModule('renwu-cases', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                <i class="fa-solid fa-building-user w-4 text-center text-stone-400"></i>
+                <span>仁武案件管理</span>
+            </button>
+
+            <!-- 案件分類（摺疊選單） -->
+            <div class="pt-1 pb-1">
+                <button onclick="const el=document.getElementById('case-cat-list'); const ch=document.getElementById('case-cat-chevron'); el.classList.toggle('hidden'); ch.classList.toggle('rotate-90');" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-2 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
+                    <span>案件分類</span>
+                    <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200"></i>
+                </button>
+                <div id="case-cat-list" class="hidden space-y-1 mt-1 pl-3 border-l border-stone-700/60 ml-4">
+                    <button onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件資料表</span>
+                    </button>
+                    <button onclick="switchModule('real-estate-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <i class="fa-solid fa-house-chimney w-3.5 text-center"></i><span>不動產買賣案件</span>
+                    </button>
+                </div>
             </div>
 
-            <nav class="sidebar-nav" id="sidebar-nav">
-                <button class="nav-item active" data-view="hq-cases">總部案件管理</button>
-                <button class="nav-item" data-view="renwu-cases">仁武案件管理</button>
-                <button class="nav-item" data-view="self-expense">自填支出</button>
-                <button class="nav-item" data-view="calculator">試算專區</button>
-                <button class="nav-item" data-view="tools">工具專區</button>
-                <button class="nav-item" data-view="cases-table">案件資料表</button>
-                <button class="nav-item" data-view="real-estate-table">不動產買賣案件資料表</button>
-            </nav>
-        </div>
+            <div class="border-t border-stone-800/80 my-2"></div>
 
-        <div class="sidebar-footer">
-            <div id="user-display" style="font-size: 0.8rem; color: #9ca3af; margin-bottom: 0.6rem; word-break: break-all;"></div>
-            <button id="logout-btn" class="btn-logout">安全登出</button>
+            <!-- 彩色圖示功能區（對齊第一張圖風格） -->
+            <button onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                <i class="fa-solid fa-toolbox w-4 text-center text-sky-400"></i>
+                <span>工具專區</span>
+            </button>
+
+            <button onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                <i class="fa-solid fa-receipt w-4 text-center text-purple-400"></i>
+                <span>自填支出</span>
+            </button>
+
+            <button onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-amber-400"></i>
+                <span>試算專區</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- 底部身分與登出區 -->
+    <div class="p-3 border-t border-stone-800/80 bg-[#242321] shrink-0 space-y-2.5">
+        <div class="flex items-center justify-between text-[11px] text-stone-400 px-1">
+            <span class="truncate" id="user-email-display">ruili1101108@gmail.com</span>
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0 ml-2" title="系統連線中"></span>
         </div>
-    </aside>
+        <button onclick="handleLogout()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
+            安全登出
+        </button>
+    </div>
+</aside>
 
     <!-- 4. 主畫面區域 -->
     <main id="ruili-main" class="ruili-main hidden">
