@@ -2,13 +2,19 @@
 // 睿立集團 ERP - 案件管理與案場計算整合模組 (js/modules/case-management.js)
 // 已整合：案件管理(5大狀態) + 土地基本 + 土地變更回饋金 + 報價分期
 //        + 保存建物 + 未保存建物 + 太陽能試算
-// 已修復：5個小 Bug (防洗白、escapeHtml防跑版、註解、定位、防呆)
+// 已修復：防洗白、分部欄位(HQ/RENWU)、刪除防呆與重試佇列、批次鎖定、
+//        多欄位搜尋、安全 DOM 刪除、textarea 自動撐開
 // =========================================================================
 
 // 全域案件記憶體資料庫（從 Supabase 讀取後快取）
 let allCasesStore = [];
 let currentModuleStatus = 'ALL';
 let currentModuleTitle = '全集團案件管理中心';
+let currentModuleBranch = 'HQ';
+let isBatchBusy = false;
+
+const PENDING_DELETES_KEY = 'ruili_pending_deletes_v1';
+const CASES_CACHE_KEY = 'ruili_cases_fallback';
 
 // ==========================================
 // 0. 共用工具函式
@@ -38,6 +44,9 @@ function openModalSafe(modalId) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         modal.style.setProperty('display', 'flex', 'important');
+        if (typeof window.autoGrowTextareas === 'function') {
+            requestAnimationFrame(() => window.autoGrowTextareas(modal));
+        }
     } else {
         console.warn(`找不到彈窗元素：#${modalId}`);
     }
@@ -48,15 +57,57 @@ function setElText(elementId, text) {
     if (el) el.textContent = text;
 }
 
+function detectBranchFromTitle(titleText = '') {
+    return String(titleText).includes('仁武') ? 'RENWU' : 'HQ';
+}
+
+function getPendingDeletes() {
+    try {
+        const raw = localStorage.getItem(PENDING_DELETES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function setPendingDeletes(ids = []) {
+    const unique = Array.from(new Set(ids.filter(Boolean)));
+    localStorage.setItem(PENDING_DELETES_KEY, JSON.stringify(unique));
+}
+
+function saveCasesCache() {
+    localStorage.setItem(CASES_CACHE_KEY, JSON.stringify(allCasesStore));
+}
+
 // ==========================================
-// 1. Supabase 雲端同步（自動相容無網路/尚未建表時的安全降級）
+// 1. Supabase 雲端同步（含刪除重試佇列與安全降級）
 // ==========================================
+async function flushPendingDeletes() {
+    if (!window.supabaseClient) return;
+    const pending = getPendingDeletes();
+    if (pending.length === 0) return;
+
+    try {
+        const { error } = await window.supabaseClient.from('cases').delete().in('id', pending);
+        if (error) throw error;
+        setPendingDeletes([]);
+    } catch (err) {
+        console.warn('待重試刪除佇列同步失敗：', err.message);
+    }
+}
+
 async function fetchCasesFromSupabase() {
+    const pendingSet = new Set(getPendingDeletes());
+
     if (!window.supabaseClient) {
-        const raw = localStorage.getItem('ruili_cases_fallback');
-        allCasesStore = raw ? JSON.parse(raw) : [];
+        const raw = localStorage.getItem(CASES_CACHE_KEY);
+        const cached = raw ? JSON.parse(raw) : [];
+        allCasesStore = cached.filter(c => !pendingSet.has(c.id));
         return allCasesStore;
     }
+
+    await flushPendingDeletes();
 
     try {
         const { data, error } = await window.supabaseClient
@@ -66,69 +117,94 @@ async function fetchCasesFromSupabase() {
 
         if (error) throw error;
 
-        allCasesStore = (data || []).map(row => ({
-            id: row.id,
-            clientName: row.client_name || '',
-            name: row.name || '',
-            serviceDetail: row.service_detail || '',
-            progressStatus: row.work_progress || '評估中',
-            sectionStatus: row.status || 'EVALUATION',
-            quotePrice: row.quote_amount || 0,
-            contractPrice: row.contract_amount || 0,
-            note: row.note || '',
-            data: row.data || {}
-        }));
-        localStorage.setItem('ruili_cases_fallback', JSON.stringify(allCasesStore));
+        const remainingPending = new Set(getPendingDeletes());
+        allCasesStore = (data || [])
+            .filter(row => !remainingPending.has(row.id))
+            .map(row => ({
+                id: row.id,
+                branch: row.branch || row.data?.branch || 'HQ',
+                clientName: row.client_name || '',
+                name: row.name || '',
+                serviceDetail: row.service_detail || '',
+                progressStatus: row.work_progress || '評估中',
+                sectionStatus: row.status || 'EVALUATION',
+                quotePrice: row.quote_amount || 0,
+                contractPrice: row.contract_amount || 0,
+                note: row.note || '',
+                data: row.data || {}
+            }));
+        saveCasesCache();
     } catch (err) {
         console.warn('Supabase 讀取失敗，暫用本機快取：', err.message);
-        const raw = localStorage.getItem('ruili_cases_fallback');
-        allCasesStore = raw ? JSON.parse(raw) : [];
+        const raw = localStorage.getItem(CASES_CACHE_KEY);
+        const cached = raw ? JSON.parse(raw) : [];
+        allCasesStore = cached.filter(c => !pendingSet.has(c.id));
     }
     return allCasesStore;
 }
 
 async function upsertCaseToSupabase(caseObj) {
-    // 先更新本地陣列與快取
-    const idx = allCasesStore.findIndex(c => c.id === caseObj.id);
-    if (idx >= 0) allCasesStore[idx] = caseObj;
-    else allCasesStore.unshift(caseObj);
-    localStorage.setItem('ruili_cases_fallback', JSON.stringify(allCasesStore));
+    const normalized = {
+        ...caseObj,
+        branch: caseObj.branch || caseObj.data?.branch || currentModuleBranch || 'HQ',
+        data: {
+            ...(caseObj.data || {}),
+            branch: caseObj.branch || caseObj.data?.branch || currentModuleBranch || 'HQ'
+        }
+    };
 
-    if (!window.supabaseClient) return;
+    const idx = allCasesStore.findIndex(c => c.id === normalized.id);
+    if (idx >= 0) allCasesStore[idx] = normalized;
+    else allCasesStore.unshift(normalized);
+    saveCasesCache();
+
+    if (!window.supabaseClient) return true;
 
     try {
         const payload = {
-            id: caseObj.id,
-            client_name: caseObj.clientName || '',
-            name: caseObj.name,
-            status: caseObj.sectionStatus,
-            work_progress: caseObj.progressStatus,
-            service_detail: caseObj.serviceDetail || '',
-            quote_amount: Number(caseObj.quotePrice) || 0,
-            contract_amount: Number(caseObj.contractPrice) || 0,
-            note: caseObj.note || '',
-            data: caseObj.data || {},
+            id: normalized.id,
+            branch: normalized.branch,
+            client_name: normalized.clientName || '',
+            name: normalized.name,
+            status: normalized.sectionStatus,
+            work_progress: normalized.progressStatus,
+            service_detail: normalized.serviceDetail || '',
+            quote_amount: Number(normalized.quotePrice) || 0,
+            contract_amount: Number(normalized.contractPrice) || 0,
+            note: normalized.note || '',
+            data: normalized.data || {},
             updated_at: new Date().toISOString()
         };
         const { error } = await window.supabaseClient.from('cases').upsert(payload);
         if (error) throw error;
+        return true;
     } catch (err) {
         console.error('Supabase 寫入失敗：', err.message);
         alert('雲端同步失敗，已暫存於本機：' + err.message);
+        return false;
     }
 }
 
 async function deleteCasesFromSupabase(ids = []) {
-    allCasesStore = allCasesStore.filter(c => !ids.includes(c.id));
-    localStorage.setItem('ruili_cases_fallback', JSON.stringify(allCasesStore));
+    if (!Array.isArray(ids) || ids.length === 0) return true;
 
-    if (!window.supabaseClient || ids.length === 0) return;
+    allCasesStore = allCasesStore.filter(c => !ids.includes(c.id));
+    saveCasesCache();
+
+    const nextPending = getPendingDeletes().concat(ids);
+    setPendingDeletes(nextPending);
+
+    if (!window.supabaseClient) return true;
 
     try {
         const { error } = await window.supabaseClient.from('cases').delete().in('id', ids);
         if (error) throw error;
+        setPendingDeletes(getPendingDeletes().filter(id => !ids.includes(id)));
+        return true;
     } catch (err) {
         console.error('Supabase 刪除失敗：', err.message);
+        alert('雲端刪除失敗，已先於本機移除並列入待重試佇列（下次同步會自動重試）：' + err.message);
+        return false;
     }
 }
 
@@ -138,6 +214,7 @@ async function deleteCasesFromSupabase(ids = []) {
 async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全集團案件管理中心') {
     currentModuleStatus = targetStatus;
     currentModuleTitle = titleText;
+    currentModuleBranch = detectBranchFromTitle(titleText);
 
     const container = document.getElementById('view-content');
     if (!container) return;
@@ -160,7 +237,7 @@ async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全�
 
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="relative flex-1 sm:flex-none">
-                        <input type="text" id="case-search-input-inner" oninput="filterCases(this.value)" placeholder="搜尋案件..." class="pl-3 pr-8 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-[#C59B63] transition w-full sm:w-44">
+                        <input type="text" id="case-search-input-inner" oninput="filterCases(this.value)" placeholder="搜尋案件、客戶、地址..." class="pl-3 pr-8 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-[#C59B63] transition w-full sm:w-48">
                         <i class="fa-solid fa-magnifying-glass absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
                     </div>
 
@@ -173,10 +250,10 @@ async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全�
                         <option value="FAILED">案件失敗</option>
                     </select>
 
-                    <button type="button" onclick="batchDeleteCases()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
+                    <button type="button" id="btn-batch-delete" onclick="batchDeleteCases()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-trash-can text-stone-500"></i>刪除
                     </button>
-                    <button type="button" onclick="refreshCasesFromCloud()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
+                    <button type="button" id="btn-sync-cases" onclick="refreshCasesFromCloud()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-rotate text-stone-500"></i>同步
                     </button>
                     <button type="button" id="btn-add-case" onclick="openAddCaseModal()" class="${showAddBtn ? '' : 'hidden'} px-4 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
@@ -196,10 +273,7 @@ async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全�
         </div>
     `;
 
-    // 控制要顯示哪些分區卡片
     applySectionVisibility(targetStatus);
-
-    // 從 Supabase 拉資料並渲染
     await fetchCasesFromSupabase();
     renderAllSections();
 }
@@ -230,8 +304,14 @@ function applySectionVisibility(targetStatus) {
 }
 
 async function refreshCasesFromCloud() {
-    await fetchCasesFromSupabase();
-    renderAllSections();
+    if (isBatchBusy) return;
+    isBatchBusy = true;
+    try {
+        await fetchCasesFromSupabase();
+        renderAllSections();
+    } finally {
+        isBatchBusy = false;
+    }
 }
 
 function renderAllSections() {
@@ -249,28 +329,46 @@ function renderAllSections() {
         const countBadge = document.getElementById(`count-${status}`);
         if (!container || !countBadge) return;
 
-        const filtered = allCasesStore.filter(c => c.sectionStatus === status);
+        const filtered = allCasesStore.filter(c => {
+            if (c.sectionStatus !== status) return false;
+            if (currentModuleTitle.includes('總部') && (c.branch || 'HQ') !== 'HQ') return false;
+            if (currentModuleTitle.includes('仁武') && (c.branch || 'HQ') !== 'RENWU') return false;
+            return true;
+        });
+
         countBadge.textContent = `${filtered.length} 件`;
 
         if (filtered.length === 0) {
             container.innerHTML = `<div class="p-4 text-xs text-stone-400 text-center py-6">${defaultTexts[status]}</div>`;
         } else {
-            const rowsHtml = filtered.map(c => `
-                <tr class="border-b border-stone-50 hover:bg-stone-50/60 transition case-item-row" data-name="${escapeHtml(c.name)}">
-                    <td class="py-2.5 px-3"><input type="checkbox" class="case-checkbox" value="${escapeHtml(c.id)}"></td>
-                    <td class="py-2.5 font-semibold text-stone-800">
-                        <button type="button" onclick="openAddCaseModal('${escapeHtml(c.id)}')" class="bg-transparent border-0 hover:text-[#C59B63] hover:underline text-left font-bold cursor-pointer whitespace-nowrap p-0">
-                            ${escapeHtml(c.name)}
-                        </button>
-                    </td>
-                    <td class="py-2.5 whitespace-nowrap">
-                        <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px]">${escapeHtml(c.progressStatus || '評估中')}</span>
-                    </td>
-                    <td class="py-2.5 font-mono whitespace-nowrap">NT$ ${Number(c.quotePrice || 0).toLocaleString()}</td>
-                    <td class="py-2.5 font-mono text-rose-600 font-semibold whitespace-nowrap">NT$ ${Number(c.contractPrice || 0).toLocaleString()}</td>
-                    <td class="py-2.5 text-stone-600 truncate max-w-xs" title="${escapeHtml(c.note || '')}">${escapeHtml(c.note || '-')}</td>
-                </tr>
-            `).join('');
+            const rowsHtml = filtered.map(c => {
+                const searchBlob = [
+                    c.name,
+                    c.clientName,
+                    c.note,
+                    c.data?.address,
+                    c.data?.landNo,
+                    c.data?.description,
+                    c.data?.hqEval
+                ].filter(Boolean).join(' ').toLowerCase();
+
+                return `
+                    <tr class="border-b border-stone-50 hover:bg-stone-50/60 transition case-item-row" data-search="${escapeHtml(searchBlob)}">
+                        <td class="py-2.5 px-3"><input type="checkbox" class="case-checkbox" value="${escapeHtml(c.id)}"></td>
+                        <td class="py-2.5 font-semibold text-stone-800">
+                            <button type="button" onclick="openAddCaseModal('${escapeHtml(c.id)}')" class="bg-transparent border-0 hover:text-[#C59B63] hover:underline text-left font-bold cursor-pointer whitespace-nowrap p-0">
+                                ${escapeHtml(c.name)}
+                            </button>
+                        </td>
+                        <td class="py-2.5 whitespace-nowrap">
+                            <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px]">${escapeHtml(c.progressStatus || '評估中')}</span>
+                        </td>
+                        <td class="py-2.5 font-mono whitespace-nowrap">NT$ ${Number(c.quotePrice || 0).toLocaleString()}</td>
+                        <td class="py-2.5 font-mono text-rose-600 font-semibold whitespace-nowrap">NT$ ${Number(c.contractPrice || 0).toLocaleString()}</td>
+                        <td class="py-2.5 text-stone-600 break-words whitespace-normal max-w-md">${escapeHtml(c.note || '-')}</td>
+                    </tr>
+                `;
+            }).join('');
 
             container.innerHTML = `
                 <div class="w-full overflow-x-auto">
@@ -291,6 +389,9 @@ function renderAllSections() {
             `;
         }
     });
+
+    const currentKeyword = document.getElementById('case-search-input-inner')?.value || '';
+    if (currentKeyword.trim()) filterCases(currentKeyword);
 }
 
 function toggleSelectAll(sectionStatus, masterCheckbox) {
@@ -303,29 +404,42 @@ function getSelectedCaseIds() {
     return Array.from(document.querySelectorAll('.case-checkbox:checked')).map(cb => cb.value);
 }
 
+function setBatchControlsDisabled(disabled) {
+    ['batch-action-select', 'btn-batch-delete', 'btn-sync-cases'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+    });
+}
+
 async function batchTransferCases(targetStatus) {
-    if (!targetStatus) return;
+    if (!targetStatus || isBatchBusy) return;
     const selectedIds = getSelectedCaseIds();
+    const sel = document.getElementById('batch-action-select');
+
     if (selectedIds.length === 0) {
         alert('請先勾選要拋轉的案件！');
-        const sel = document.getElementById('batch-action-select');
         if (sel) sel.value = '';
         return;
     }
 
-    for (const c of allCasesStore) {
-        if (selectedIds.includes(c.id)) {
+    isBatchBusy = true;
+    setBatchControlsDisabled(true);
+    try {
+        const targets = allCasesStore.filter(c => selectedIds.includes(c.id));
+        for (const c of targets) {
             c.sectionStatus = targetStatus;
             await upsertCaseToSupabase(c);
         }
+        renderAllSections();
+    } finally {
+        isBatchBusy = false;
+        setBatchControlsDisabled(false);
+        if (sel) sel.value = '';
     }
-
-    renderAllSections();
-    const sel = document.getElementById('batch-action-select');
-    if (sel) sel.value = '';
 }
 
 async function batchDeleteCases() {
+    if (isBatchBusy) return;
     const selectedIds = getSelectedCaseIds();
     if (selectedIds.length === 0) {
         alert('請先勾選要刪除的案件！');
@@ -333,21 +447,28 @@ async function batchDeleteCases() {
     }
 
     if (confirm(`確定要刪除選取的 ${selectedIds.length} 筆案件嗎？`)) {
-        await deleteCasesFromSupabase(selectedIds);
-        renderAllSections();
+        isBatchBusy = true;
+        setBatchControlsDisabled(true);
+        try {
+            await deleteCasesFromSupabase(selectedIds);
+            renderAllSections();
+        } finally {
+            isBatchBusy = false;
+            setBatchControlsDisabled(false);
+        }
     }
 }
 
 function filterCases(keywordInput) {
     const keyword = (keywordInput !== undefined ? keywordInput : (document.getElementById('case-search-input-inner')?.value || '')).toLowerCase().trim();
     document.querySelectorAll('.case-item-row').forEach(row => {
-        const name = (row.getAttribute('data-name') || '').toLowerCase();
-        row.style.display = name.includes(keyword) ? '' : 'none';
+        const hay = (row.getAttribute('data-search') || '').toLowerCase();
+        row.style.display = hay.includes(keyword) ? '' : 'none';
     });
 }
 
 // ==========================================
-// 3. 案件建檔 / 編輯彈窗 (整合 case-edit.js)
+// 3. 案件建檔 / 編輯彈窗 (整合 case-edit.js，保留既有 data 欄位)
 // ==========================================
 function openAddCaseModal(caseId = null) {
     const modal = document.getElementById('editCaseModal');
@@ -363,22 +484,30 @@ function openAddCaseModal(caseId = null) {
         if (targetCase) {
             setVal('edit-case-id', targetCase.id);
             setVal('edit-case-name', targetCase.name || '');
+            setVal('edit-case-client', targetCase.clientName || '');
             setVal('edit-case-service-detail', targetCase.serviceDetail || '');
             setVal('edit-case-progress-status', targetCase.progressStatus || '評估中');
             setVal('quote-price-amount', targetCase.quotePrice || '');
             setVal('contract-amount', targetCase.contractPrice || '');
             setVal('edit-case-note', targetCase.note || '');
             setVal('edit-case-address', targetCase.data?.address || '');
+            setVal('edit-case-land-no', targetCase.data?.landNo || '');
+            setVal('edit-case-description', targetCase.data?.description || '');
+            setVal('edit-case-hq-eval', targetCase.data?.hqEval || '');
         }
     } else {
         setVal('edit-case-id', '');
         setVal('edit-case-name', '');
+        setVal('edit-case-client', '');
         setVal('edit-case-service-detail', '');
         setVal('edit-case-progress-status', '評估中');
         setVal('quote-price-amount', '');
         setVal('contract-amount', '');
         setVal('edit-case-note', '');
         setVal('edit-case-address', '');
+        setVal('edit-case-land-no', '');
+        setVal('edit-case-description', '');
+        setVal('edit-case-hq-eval', '');
         setElText('edit-case-time-display', new Date().toLocaleString());
     }
 
@@ -387,14 +516,19 @@ function openAddCaseModal(caseId = null) {
 }
 
 async function saveNewCase() {
+    if (isBatchBusy) return;
     const id = document.getElementById('edit-case-id')?.value || 'case-' + Date.now();
     const name = document.getElementById('edit-case-name')?.value.trim() || '';
+    const clientName = document.getElementById('edit-case-client')?.value.trim() || '';
     const serviceDetail = document.getElementById('edit-case-service-detail')?.value.trim() || '';
     const progressStatus = document.getElementById('edit-case-progress-status')?.value || '評估中';
     const quotePrice = document.getElementById('quote-price-amount')?.value || 0;
     const contractPrice = document.getElementById('contract-amount')?.value || 0;
     const note = document.getElementById('edit-case-note')?.value.trim() || '';
     const address = document.getElementById('edit-case-address')?.value.trim() || '';
+    const landNo = document.getElementById('edit-case-land-no')?.value.trim() || '';
+    const description = document.getElementById('edit-case-description')?.value.trim() || '';
+    const hqEval = document.getElementById('edit-case-hq-eval')?.value.trim() || '';
 
     if (!name) {
         alert('請輸入案件名稱！');
@@ -408,9 +542,12 @@ async function saveNewCase() {
     else if (progressStatus === '失敗') sectionStatus = 'FAILED';
 
     const existing = allCasesStore.find(c => c.id === id);
+    const branch = existing?.branch || existing?.data?.branch || currentModuleBranch || 'HQ';
+
     const caseData = {
         id,
-        clientName: existing?.clientName || '',
+        branch,
+        clientName: clientName || existing?.clientName || '',
         name,
         serviceDetail,
         progressStatus,
@@ -420,13 +557,22 @@ async function saveNewCase() {
         note,
         data: {
             ...(existing?.data || {}),
-            address
+            branch,
+            address,
+            landNo,
+            description,
+            hqEval
         }
     };
 
-    await upsertCaseToSupabase(caseData);
-    renderAllSections();
-    closeModal('editCaseModal');
+    isBatchBusy = true;
+    try {
+        await upsertCaseToSupabase(caseData);
+        renderAllSections();
+        closeModal('editCaseModal');
+    } finally {
+        isBatchBusy = false;
+    }
 }
 
 function openGoogleMap() {
@@ -439,7 +585,7 @@ function openGoogleMap() {
 }
 
 // ==========================================
-// 4. 土地基本資料模組 (land-basic.js，已修復防洗白與 escapeHtml)
+// 4. 土地基本資料模組 (land-basic.js，安全 DOM 刪除與防洗白)
 // ==========================================
 let landRowCount = 0;
 
@@ -464,7 +610,7 @@ function addLandRow(data = {}) {
             <input type="text" readonly class="land-sqm-output w-full px-2 py-1 bg-stone-100 border border-stone-200 rounded-lg font-mono font-bold text-stone-700">
             <input type="text" readonly class="land-ping-output w-full px-2 py-1 bg-stone-100 border border-stone-200 rounded-lg font-mono font-bold text-emerald-700">
             <input type="text" value="${escapeHtml(data.rights || '')}" placeholder="他項權利" class="land-rights w-full px-2 py-1 border border-stone-300 rounded-lg focus:outline-none focus:border-[#C59B63]">
-            <button type="button" onclick="document.getElementById('${rowId}').remove(); window.calculateLandTotals();" class="text-stone-400 hover:text-rose-600 cursor-pointer flex justify-center bg-transparent border-0"><i class="fa-solid fa-trash-can"></i></button>
+            <button type="button" onclick="this.parentElement?.remove(); window.calculateLandTotals();" class="text-stone-400 hover:text-rose-600 cursor-pointer flex justify-center bg-transparent border-0"><i class="fa-solid fa-trash-can"></i></button>
         </div>
     `;
     const container = document.getElementById('land-rows-container');
@@ -507,7 +653,7 @@ function openLandModal() {
 function closeLandModal() { closeModal('land-modal'); }
 
 // ==========================================
-// 5. 土地變更評估與回饋金試算 (已修復定位 Bug)
+// 5. 土地變更評估與回饋金試算
 // ==========================================
 function openLandChangeModal() { openModalSafe('land-change-modal'); }
 function closeLandChangeModal() { closeModal('land-change-modal'); }
@@ -540,7 +686,7 @@ function addFeedbackRow(data = {}) {
                 <option value="非都" ${data.zone === '非都' ? 'selected' : ''}>非都 (×0.5)</option>
             </select>
             <span class="fb-result font-bold text-emerald-700 text-xs font-mono text-center">NT$ 0</span>
-            <button type="button" onclick="this.closest('.feedback-row').remove(); window.calcFeedbackTotal();" class="text-stone-400 hover:text-rose-600 cursor-pointer flex justify-center p-1 transition rounded-lg hover:bg-rose-50 bg-transparent border-0" title="刪除">
+            <button type="button" onclick="this.closest('.feedback-row')?.remove(); window.calcFeedbackTotal();" class="text-stone-400 hover:text-rose-600 cursor-pointer flex justify-center p-1 transition rounded-lg hover:bg-rose-50 bg-transparent border-0" title="刪除">
                 <i class="fa-solid fa-trash-can"></i>
             </button>
         </div>
@@ -572,7 +718,7 @@ function calcUrbanAltTotal() {
 }
 
 // ==========================================
-// 6. 財務與多期款試算 (已修復重複註解與 escapeHtml)
+// 6. 財務與多期款試算
 // ==========================================
 function calculateInstallments(contractAmount, percentages = [20, 20, 50, 10]) {
     let cleanAmount = typeof contractAmount === 'string'
@@ -632,7 +778,7 @@ function addQuoteSupplierRow(data = {}) {
                 <span class="text-[10px] text-stone-500 font-bold">稅%</span>
             </div>
             <div class="flex justify-center">
-                <button type="button" onclick="document.getElementById('${rowId}').remove(); calculateQuoteTotals();" class="text-stone-400 hover:text-rose-600 cursor-pointer transition bg-transparent border-0">
+                <button type="button" onclick="this.closest('[id]')?.remove(); calculateQuoteTotals();" class="text-stone-400 hover:text-rose-600 cursor-pointer transition bg-transparent border-0">
                     <i class="fa-solid fa-trash-can"></i>
                 </button>
             </div>
@@ -643,7 +789,7 @@ function addQuoteSupplierRow(data = {}) {
 }
 
 // ==========================================
-// 7. 保存登記建物模組 (已修復防洗白舊資料)
+// 7. 保存登記建物模組
 // ==========================================
 function openRegisteredBuildingModal() {
     openModalSafe('registered-building-modal');
@@ -668,7 +814,7 @@ function addRegBuildingRow(data = {}) {
             <input type="text" value="${escapeHtml(data.rights || '')}" placeholder="1 / 1" oninput="window.calculateRegBuildingTotals()" class="reg-bld-rights w-full px-2 py-1 border rounded-lg text-center font-mono">
             <input type="text" readonly class="reg-bld-sqm w-full px-2 py-1 bg-slate-100 border rounded-lg font-mono font-bold">
             <input type="text" readonly class="reg-bld-ping w-full px-2 py-1 bg-slate-100 border rounded-lg font-mono font-bold">
-            <button type="button" onclick="document.getElementById('${rowId}').remove(); window.calculateRegBuildingTotals();" class="text-slate-400 hover:text-rose-600 cursor-pointer flex justify-center bg-transparent border-0"><i class="fa-solid fa-trash-can"></i></button>
+            <button type="button" onclick="this.parentElement?.remove(); window.calculateRegBuildingTotals();" class="text-slate-400 hover:text-rose-600 cursor-pointer flex justify-center bg-transparent border-0"><i class="fa-solid fa-trash-can"></i></button>
         </div>
     `;
     container.insertAdjacentHTML('beforeend', html);
@@ -704,7 +850,7 @@ function calculateRegBuildingTotals() {
 }
 
 // ==========================================
-// 8. 未保存登記建物模組 (已修復防洗白舊資料)
+// 8. 未保存登記建物模組
 // ==========================================
 function openUnregisteredBuildingModal() {
     openModalSafe('unregistered-building-modal');
@@ -726,7 +872,7 @@ function addUnregBuildingRow(data = {}) {
             <input type="number" step="0.01" min="0" value="${escapeHtml(data.sqm ?? '')}" placeholder="0.00" oninput="window.calculateUnregBuildingTotals()" class="unreg-sqm-input w-full px-2 py-1 border rounded-lg font-mono">
             <input type="text" readonly class="unreg-ping-output w-full px-2 py-1 bg-slate-100 border rounded-lg font-mono font-bold">
             <input type="text" value="${escapeHtml(data.note || '')}" placeholder="例：倉儲使用 / 可補照" class="unreg-note w-full px-2 py-1 border rounded-lg">
-            <button type="button" onclick="document.getElementById('${rowId}').remove(); window.calculateUnregBuildingTotals();" class="text-slate-400 hover:text-rose-600 cursor-pointer flex justify-center bg-transparent border-0"><i class="fa-solid fa-trash-can"></i></button>
+            <button type="button" onclick="this.parentElement?.remove(); window.calculateUnregBuildingTotals();" class="text-slate-400 hover:text-rose-600 cursor-pointer flex justify-center bg-transparent border-0"><i class="fa-solid fa-trash-can"></i></button>
         </div>
     `;
     container.insertAdjacentHTML('beforeend', html);
@@ -746,8 +892,11 @@ function calculateUnregBuildingTotals() {
 }
 
 // ==========================================
-// 9. 太陽能試算模組 (瓦數常數改為共用變數)
+// 9. 太陽能試算模組
 // ==========================================
+const DEFAULT_SOLAR_PANEL_WATT = 590;
+const DEFAULT_TAIPOWER_PRICE = 4.5;
+
 function openSolarModal() {
     openModalSafe('solar-modal');
     calculateSolarAll();
@@ -762,10 +911,9 @@ function toggleSolarRefModal(show) {
 
 function calculateSolarAll() {
     try {
-        const panelWatt = parseFloat(document.getElementById('solar-panel-watt')?.value || 590);
-        const taipowerPrice = parseFloat(document.getElementById('solar-taipower-price')?.value || 4.5);
+        const panelWatt = parseFloat(document.getElementById('solar-panel-watt')?.value || DEFAULT_SOLAR_PANEL_WATT);
+        const taipowerPrice = parseFloat(document.getElementById('solar-taipower-price')?.value || DEFAULT_TAIPOWER_PRICE);
 
-        // 二、估算區塊 (初次拜訪粗估)
         const roofPing = parseFloat(document.getElementById('solar-roof-ping')?.value || 0);
         const dailyGen = (roofPing / 1.5) * (panelWatt / 1000) * 4;
         const monthlyGen = dailyGen * 30;
@@ -788,7 +936,6 @@ function calculateSolarAll() {
         setElText('res-solar-est-d', `NT$ ${Math.round(estD).toLocaleString()}`);
         setElText('res-solar-est-total', `NT$ ${Math.round(estTotalRev).toLocaleString()}`);
 
-        // 三、精算試算區塊 (現勘後使用)
         const panelCount = parseFloat(document.getElementById('solar-panel-count')?.value || 0);
         const calcAnnualGen = panelCount > 0 ? (panelCount * panelWatt / 1000 * 4 * 365) : 0;
         const calcAnnualRev = calcAnnualGen * taipowerPrice;
