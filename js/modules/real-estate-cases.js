@@ -189,10 +189,8 @@
                 <div class="w-full min-w-0">
                     <div class="font-bold text-sm text-[#2C2A29] truncate">${item.name || '未命名案件'}</div>
                     <div class="text-[11px] text-stone-500 mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
-                        ${item.totalPrice ? `<span>總價：<strong class="text-stone-700">${item.totalPrice}</strong></span>` : ''}
-                        ${item.unitPrice ? `<span>單價：<strong class="text-stone-700">${item.unitPrice}</strong></span>` : ''}
-                        ${item.address ? `<span>地址：${item.address}</span>` : ''}
-                        ${item.landNo ? `<span>地號：${item.landNo}</span>` : ''}
+                        ${item.totalPrice ? `<span>總價：<strong class="text-stone-700 font-mono">${item.totalPrice}</strong></span>` : ''}
+                        ${item.unitPrice ? `<span>單價：<strong class="text-stone-700 font-mono">${item.unitPrice}</strong></span>` : ''}
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-1.5 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200/60">
