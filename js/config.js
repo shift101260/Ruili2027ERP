@@ -3,6 +3,6 @@
  * 僅可放置 Project URL 與 anon public key，嚴禁填入 service_role key
  */
 window.RUILI_CONFIG = {
-    SUPABASE_URL: 'https://您的專案ID.supabase.co',
-    SUPABASE_ANON_KEY: '您的_anon_public_key'
+    SUPABASE_URL: 'https://pdjsjtiguymqoqcritob.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_2TDqzKi5TyXGk4dEBO-j5Q_ICNKN42B'
 };
