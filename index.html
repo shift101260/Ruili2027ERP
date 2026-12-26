@@ -991,7 +991,24 @@
             'calculator': '試算專區'
         };
 
-        // 強制關閉彈窗
+        // 基礎 HTML 轉義，避免輸入引號或特殊字元造成破版
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 開啟 / 強制關閉彈窗
+        window.openEditModal = function(id) {
+            const modal = document.getElementById(id || 'editCaseModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+            }
+        };
         window.forceCloseEditModal = function() {
             const modal = document.getElementById('editCaseModal');
             if (modal) {
@@ -1084,8 +1101,8 @@
             const row = document.createElement('div');
             row.className = 'supplier-row flex items-center gap-2';
             row.innerHTML = `
-                <input type="text" class="supplier-name flex-1 min-w-0 box-border px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]" placeholder="供應商 / 項目名稱" value="${nameVal}">
-                <input type="number" min="0" oninput="recalcFinanceSummary()" class="supplier-cost w-36 box-border px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-[#C59B63]" placeholder="成本 (NT$)" value="${costVal}">
+                <input type="text" class="supplier-name flex-1 min-w-0 box-border px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]" placeholder="供應商 / 項目名稱" value="${escapeHtml(nameVal)}">
+                <input type="number" min="0" oninput="recalcFinanceSummary()" class="supplier-cost w-36 box-border px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-[#C59B63]" placeholder="成本 (NT$)" value="${escapeHtml(costVal)}">
                 <button type="button" onclick="this.parentElement.remove(); recalcFinanceSummary();" class="text-stone-400 hover:text-rose-500 p-2 rounded-lg hover:bg-rose-50 transition cursor-pointer bg-transparent border-0" title="刪除">
                     <i class="fa-regular fa-trash-can text-xs"></i>
                 </button>
@@ -1128,7 +1145,7 @@
             row.innerHTML = `
                 <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer m-0">
                     <input type="checkbox" class="w-4 h-4 accent-[#C59B63] shrink-0 rounded cursor-pointer">
-                    <span class="text-xs text-stone-700 truncate">${labelText}</span>
+                    <span class="text-xs text-stone-700 truncate">${escapeHtml(labelText)}</span>
                 </label>
                 <button type="button" onclick="this.closest('div').remove()" class="text-stone-400 hover:text-rose-500 bg-transparent border-0 cursor-pointer p-1" title="刪除">
                     <i class="fa-regular fa-trash-can text-xs"></i>
@@ -1180,6 +1197,10 @@
             const viewContent = document.getElementById('view-content');
 
             if (viewContent) {
+                if (moduleKey !== 'tools') {
+                    viewContent.classList.remove('tools-mode');
+                }
+
                 if (moduleKey === 'tools' && typeof window.renderToolsView === 'function') {
                     viewContent.classList.add('tools-mode');
                     viewContent.innerHTML = window.renderToolsView();
@@ -1210,8 +1231,7 @@
                 } else if (moduleKey === 'real-estate-cases' && typeof window.renderRealEstateCasesView === 'function') {
                     window.renderRealEstateCasesView();
                 } else {
-                    viewContent.classList.remove('tools-mode');
-                    viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
+                    viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
                 }
             }
 
