@@ -17,8 +17,117 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     }
 
+    function esc(s) {
+        return String(s || '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function injectPrintStyle() {
+        let style = document.getElementById('re-print-style');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 're-print-style';
+            document.head.appendChild(style);
+        }
+        style.textContent = `
+            .re-a4-page {
+                width: 210mm;
+                min-height: 296mm;
+                background: #FFFFFF;
+                padding: 16mm 18mm;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+                color: #2C2A29;
+            }
+            .re-pdf-card {
+                border: 1px solid #EAE4D9;
+                border-radius: 10px;
+                overflow: hidden;
+                background: #FFFFFF;
+            }
+            .re-pdf-card-title {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 7px 14px;
+                background: #F5F1EA;
+                border-bottom: 1px solid #EAE4D9;
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #5C4B33;
+                letter-spacing: 0.1em;
+            }
+            .re-pdf-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 999px;
+                background: #C59B63;
+            }
+            .re-pdf-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px 16px;
+                padding: 12px 16px;
+            }
+            .re-pdf-item {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .re-pdf-item.full {
+                grid-column: 1 / -1;
+            }
+            .re-pdf-label {
+                font-size: 10.5px;
+                font-weight: 700;
+                color: #9A7B4F;
+                letter-spacing: 0.08em;
+            }
+            .re-pdf-value {
+                font-size: 13.5px;
+                font-weight: 600;
+                color: #2C2A29;
+                min-height: 19px;
+                white-space: pre-wrap;
+                border-bottom: 1px dashed #EAE4D9;
+                padding-bottom: 3px;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+            @media print {
+                html, body {
+                    height: auto !important;
+                    overflow: visible !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: #FFFFFF !important;
+                    display: block !important;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+                body.re-printing > *:not(#re-print-area) {
+                    display: none !important;
+                }
+                body.re-printing > #re-print-area {
+                    display: block !important;
+                    position: static !important;
+                    width: 210mm !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+            }
+        `;
+    }
+
     // 供左側選單 switchModule('real-estate-cases') 呼叫
     window.renderRealEstateCasesView = function () {
+        injectPrintStyle();
         const viewContent = document.getElementById('view-content');
         if (!viewContent) return;
         viewContent.classList.remove('tools-mode');
@@ -187,13 +296,16 @@
         return list.map(item => `
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 py-3 bg-[#FAFAF8] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl transition">
                 <div class="w-full min-w-0">
-                    <div class="font-bold text-sm text-[#2C2A29] truncate">${item.name || '未命名案件'}</div>
+                    <div class="font-bold text-sm text-[#2C2A29] truncate">${esc(item.name || '未命名案件')}</div>
                     <div class="text-[11px] text-stone-500 mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
-                        ${item.totalPrice ? `<span>總價：<strong class="text-stone-700 font-mono">${item.totalPrice}</strong></span>` : ''}
-                        ${item.unitPrice ? `<span>單價：<strong class="text-stone-700 font-mono">${item.unitPrice}</strong></span>` : ''}
+                        ${item.totalPrice ? `<span>總價：<strong class="text-stone-700 font-mono">${esc(item.totalPrice)}</strong></span>` : ''}
+                        ${item.unitPrice ? `<span>單價：<strong class="text-stone-700 font-mono">${esc(item.unitPrice)}</strong></span>` : ''}
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-1.5 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200/60">
+                    <button type="button" onclick="window.printRealEstateCase('${item.id}')" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-file-pdf mr-1"></i>列印 / 匯出PDF
+                    </button>
                     <button type="button" onclick="window.openRealEstateModal('${item.id}')" class="px-3 py-1.5 bg-white hover:bg-[#FAF3E6] border border-stone-200 hover:border-[#C59B63] rounded-lg text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap">
                         編輯 / 檢視
                     </button>
@@ -306,5 +418,152 @@
         const list = loadCases().filter(c => c.id !== id);
         saveCases(list);
         window.renderRealEstateCasesView();
+    };
+
+    // 一鍵匯出 A4 PDF
+    window.printRealEstateCase = function (id) {
+        injectPrintStyle();
+        const item = loadCases().find(c => c.id === id);
+        if (!item) return;
+
+        let area = document.getElementById('re-print-area');
+        if (!area) {
+            area = document.createElement('div');
+            area.id = 're-print-area';
+            area.style.display = 'none';
+            document.body.appendChild(area);
+        } else if (area.parentElement !== document.body) {
+            document.body.appendChild(area);
+        }
+
+        const today = new Date().toISOString().slice(0, 10);
+
+        area.innerHTML = `
+            <div class="re-a4-page">
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
+                    <div>
+                        <div style="font-size:20px; font-weight:700; color:#2C2A29; letter-spacing:0.15em;">不動產買賣現勘評估表</div>
+                        <div style="font-size:11px; color:#78716C; margin-top:2px;">列印日期：${today}</div>
+                    </div>
+                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.2em;">睿立集團</div>
+                </div>
+
+                <!-- 案件與價格 -->
+                <div class="re-pdf-card">
+                    <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>一、案件與價格</span></div>
+                    <div class="re-pdf-grid">
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">案件名稱</div>
+                            <div class="re-pdf-value" style="font-size:16px; font-weight:700;">${esc(item.name)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">總價</div>
+                            <div class="re-pdf-value">${esc(item.totalPrice)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">單價</div>
+                            <div class="re-pdf-value">${esc(item.unitPrice)}</div>
+                        </div>
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">實價登錄</div>
+                            <div class="re-pdf-value">${esc(item.realPrice)}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 土地資訊 -->
+                <div class="re-pdf-card">
+                    <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>二、土地資訊</span></div>
+                    <div class="re-pdf-grid">
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">地址</div>
+                            <div class="re-pdf-value">${esc(item.address)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">地段地號</div>
+                            <div class="re-pdf-value">${esc(item.landNo)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">使用分區</div>
+                            <div class="re-pdf-value">${esc(item.zoning)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">公告現值</div>
+                            <div class="re-pdf-value">${esc(item.announcedValue)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">道路產權</div>
+                            <div class="re-pdf-value">${esc(item.road)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">土地面積 (平方公尺/坪)</div>
+                            <div class="re-pdf-value">${esc(item.landArea)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">土地面寬 / 深度</div>
+                            <div class="re-pdf-value">${esc(item.landSize)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">電力</div>
+                            <div class="re-pdf-value">${esc(item.power)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">水源</div>
+                            <div class="re-pdf-value">${esc(item.water)}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 工廠資訊 -->
+                <div class="re-pdf-card" style="flex:1;">
+                    <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>三、工廠資訊</span></div>
+                    <div class="re-pdf-grid">
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">起造年份</div>
+                            <div class="re-pdf-value">${esc(item.buildYear)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">廠房面積 (平方公尺/坪)</div>
+                            <div class="re-pdf-value">${esc(item.factoryArea)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">廠房面寬 / 深度</div>
+                            <div class="re-pdf-value">${esc(item.factorySize)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">總樓地板面積 (平方公尺/坪)</div>
+                            <div class="re-pdf-value">${esc(item.floorArea)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">天車</div>
+                            <div class="re-pdf-value">${esc(item.crane)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">滴水</div>
+                            <div class="re-pdf-value">${esc(item.eave)}</div>
+                        </div>
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">中脊</div>
+                            <div class="re-pdf-value">${esc(item.ridge)}</div>
+                        </div>
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">備註</div>
+                            <div class="re-pdf-value" style="min-height:60px; border-bottom:none;">${esc(item.note)}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #EAE4D9; padding-top:8px; font-size:10px; color:#B0A99F;">
+                    <span>RUILI GROUP</span>
+                    <span style="font-family:monospace;">1 / 1</span>
+                </div>
+            </div>
+        `;
+
+        document.body.classList.add('re-printing');
+        setTimeout(() => {
+            window.print();
+            document.body.classList.remove('re-printing');
+        }, 150);
     };
 })();
