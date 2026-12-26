@@ -16,19 +16,35 @@ const EXPENSE_CATEGORIES = [
 
 const EXPENSE_MEMBERS = ['楊裕憲', '陳宥騰', '鄭家承', '樊靖畇', '楊淯淳'];
 
-let currentExpenseYear = new Date().getFullYear();
-let currentExpenseMember = '楊裕憲';
+const EXPENSE_YEARS_KEY = 'ruili_expenses_years_list';
 
-// 取得動態年度清單（去年～後年）
+// 讀取已建立的年度清單（預設只有 2027 年）
 function getExpenseYears() {
-    const nowYear = new Date().getFullYear();
-    const years = [nowYear + 1, nowYear, nowYear - 1, nowYear - 2];
-    if (!years.includes(Number(currentExpenseYear))) {
-        years.push(Number(currentExpenseYear));
-        years.sort((a, b) => b - a);
+    const raw = localStorage.getItem(EXPENSE_YEARS_KEY);
+    if (!raw) {
+        const defaultYears = [2027];
+        localStorage.setItem(EXPENSE_YEARS_KEY, JSON.stringify(defaultYears));
+        return defaultYears;
     }
-    return years;
+    try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map(Number).sort((a, b) => b - a);
+        }
+    } catch (e) {}
+    return [2027];
 }
+
+// 儲存年度清單
+function saveExpenseYears(years) {
+    const uniqueSorted = [...new Set(years.map(Number))].sort((a, b) => b - a);
+    localStorage.setItem(EXPENSE_YEARS_KEY, JSON.stringify(uniqueSorted));
+    return uniqueSorted;
+}
+
+// 預設選取 2027 年
+let currentExpenseYear = getExpenseYears()[0] || 2027;
+let currentExpenseMember = '楊裕憲';
 
 // 取得分類標籤樣式
 function getCategoryBadgeClass(catName) {
@@ -36,7 +52,7 @@ function getCategoryBadgeClass(catName) {
     return found ? found.badge : 'bg-stone-100 text-stone-700 border-stone-200';
 }
 
-// HTML 安全跳脫（避免備註輸入特殊符號導致表格跑版）
+// HTML 安全跳脫
 function escapeHtml(str) {
     if (!str) return '';
     return String(str)
@@ -69,6 +85,28 @@ function saveExpenseData(year, data) {
     localStorage.setItem(`ruili_expenses_${year}`, JSON.stringify(data));
 }
 
+// 新增年度（例如 2028）
+function addExpenseYear() {
+    const years = getExpenseYears();
+    const suggested = Math.max(...years) + 1;
+    const input = prompt('請輸入要新增的年度（例如：2028）：', String(suggested));
+    if (!input) return;
+
+    const newYear = Number(input.trim());
+    if (!Number.isInteger(newYear) || newYear < 2000 || newYear > 2100) {
+        alert('請輸入有效的西元年份（例如 2028）');
+        return;
+    }
+
+    if (!years.includes(newYear)) {
+        years.push(newYear);
+        saveExpenseYears(years);
+    }
+
+    currentExpenseYear = newYear;
+    renderExpensesModule();
+}
+
 // 主渲染函式
 function renderExpensesModule() {
     const container = document.getElementById('view-content');
@@ -79,8 +117,12 @@ function renderExpensesModule() {
     const pageTitle = document.getElementById('page-title');
     if (pageTitle) pageTitle.innerText = '自填支出管理與分析';
 
-    const data = getExpenseData(currentExpenseYear);
     const years = getExpenseYears();
+    if (!years.includes(Number(currentExpenseYear))) {
+        currentExpenseYear = years[0];
+    }
+
+    const data = getExpenseData(currentExpenseYear);
 
     // 計算個人總額與全體總額
     const memberTotals = {};
@@ -135,44 +177,13 @@ function renderExpensesModule() {
                     <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer">
                         ${years.map(y => `<option value="${y}" ${Number(currentExpenseYear) === y ? 'selected' : ''}>${y} 年度</option>`).join('')}
                     </select>
+                    <button type="button" onclick="addExpenseYear()" class="px-3 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] text-[#2C2A29] rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-plus text-[#C59B63] mr-1"></i>新增年度
+                    </button>
                 </div>
             </div>
 
-            <!-- 2. 個人零用金總額統計卡片 -->
-            <div>
-                <div class="flex items-center gap-2 mb-2.5 px-1">
-                    <i class="fa-solid fa-chart-pie text-[#C59B63] text-xs"></i>
-                    <h3 class="text-xs font-bold tracking-wider text-stone-500 m-0">${currentExpenseYear} 年度個人與全體支出總覽</h3>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                    ${EXPENSE_MEMBERS.map(m => {
-                        const isActive = currentExpenseMember === m;
-                        return `
-                            <div onclick="switchExpenseMember('${m}')" class="rounded-2xl p-3.5 border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${isActive ? 'bg-[#FAF3E6] border-[#C59B63] shadow-sm' : 'bg-white border-[#E5E2DC] hover:border-stone-300'}">
-                                <div class="flex items-center justify-between text-xs mb-1.5">
-                                    <span class="font-bold ${isActive ? 'text-[#A67C42]' : 'text-stone-600'}">${m}</span>
-                                    <i class="fa-solid fa-user text-[10px] ${isActive ? 'text-[#C59B63]' : 'text-stone-300'}"></i>
-                                </div>
-                                <div class="text-sm sm:text-[15px] font-bold font-mono text-[#2C2A29]">
-                                    NT$ ${memberTotals[m].toLocaleString()}
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-
-                    <div class="rounded-2xl p-3.5 border bg-[#242321] border-[#242321] text-white shadow-sm">
-                        <div class="flex items-center justify-between text-xs text-stone-400 mb-1.5">
-                            <span class="font-bold">全體總支出</span>
-                            <i class="fa-solid fa-wallet text-[10px] text-[#C59B63]"></i>
-                        </div>
-                        <div class="text-sm sm:text-[15px] font-bold font-mono text-[#E5C18A]">
-                            NT$ ${grandTotal.toLocaleString()}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. 新增表單與明細列表 -->
+            <!-- 2. 新增表單與明細列表 -->
             <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-5 shadow-sm">
                 <!-- 頁籤列 -->
                 <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 pb-3.5 border-b border-stone-100">
@@ -271,6 +282,40 @@ function renderExpensesModule() {
                             `).join('')}
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- 3. 個人與全體支出總覽（放在全體支出項目佔比正上方） -->
+            <div>
+                <div class="flex items-center gap-2 mb-2.5 px-1">
+                    <i class="fa-solid fa-chart-pie text-[#C59B63] text-xs"></i>
+                    <h3 class="text-xs font-bold tracking-wider text-stone-500 m-0">${currentExpenseYear} 年度個人與全體支出總覽</h3>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    ${EXPENSE_MEMBERS.map(m => {
+                        const isActive = currentExpenseMember === m;
+                        return `
+                            <div onclick="switchExpenseMember('${m}')" class="rounded-2xl p-3.5 border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${isActive ? 'bg-[#FAF3E6] border-[#C59B63] shadow-sm' : 'bg-white border-[#E5E2DC] hover:border-stone-300'}">
+                                <div class="flex items-center justify-between text-xs mb-1.5">
+                                    <span class="font-bold ${isActive ? 'text-[#A67C42]' : 'text-stone-600'}">${m}</span>
+                                    <i class="fa-solid fa-user text-[10px] ${isActive ? 'text-[#C59B63]' : 'text-stone-300'}"></i>
+                                </div>
+                                <div class="text-sm sm:text-[15px] font-bold font-mono text-[#2C2A29]">
+                                    NT$ ${memberTotals[m].toLocaleString()}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+
+                    <div class="rounded-2xl p-3.5 border bg-[#242321] border-[#242321] text-white shadow-sm">
+                        <div class="flex items-center justify-between text-xs text-stone-400 mb-1.5">
+                            <span class="font-bold">全體總支出</span>
+                            <i class="fa-solid fa-wallet text-[10px] text-[#C59B63]"></i>
+                        </div>
+                        <div class="text-sm sm:text-[15px] font-bold font-mono text-[#E5C18A]">
+                            NT$ ${grandTotal.toLocaleString()}
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -376,6 +421,7 @@ function deleteExpenseItem(index) {
 window.renderExpensesModule = renderExpensesModule;
 window.switchExpenseYear = switchExpenseYear;
 window.switchExpenseMember = switchExpenseMember;
+window.addExpenseYear = addExpenseYear;
 window.addExpenseItem = addExpenseItem;
 window.toggleExpenseCheck = toggleExpenseCheck;
 window.deleteExpenseItem = deleteExpenseItem;
