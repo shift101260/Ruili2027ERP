@@ -147,7 +147,7 @@
             padding: 0.75rem 1.25rem;
             margin-bottom: 0.75rem;
         }
-        /* 工具專區、自填支出與案件評估卡片外層透明，讓每張圓角白卡浮在米色背景上 */
+        /* 工具專區、自填支出與案件管理卡片外層透明，讓每張圓角白卡浮在米色背景上 */
         .card-frame.tools-mode {
             background: transparent;
             border: none;
@@ -339,7 +339,7 @@
                     <h2 id="page-title" style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ruili-dark);">戰情室總覽</h2>
                 </div>
                 <div class="flex gap-2 items-center">
-                    <input type="text" id="case-search-input" class="form-input" placeholder="搜尋客戶名稱 / 案號..." style="width:100%; max-width:240px; padding:0.35rem 0.75rem; font-size:0.85rem;">
+                    <input type="text" id="case-search-input" oninput="if(typeof filterCases==='function') filterCases(this.value)" class="form-input" placeholder="搜尋客戶名稱 / 案號..." style="width:100%; max-width:240px; padding:0.35rem 0.75rem; font-size:0.85rem;">
                 </div>
             </header>
 
@@ -349,7 +349,7 @@
         </div>
     </main>
 
-    <!-- 5. 總部｜案件評估 建檔與編輯彈窗 -->
+    <!-- 5. 案件建檔與編輯彈窗（與 js/modules/case-management.js & Supabase 完全對接） -->
     <div id="editCaseModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
         <div class="bg-white border border-[#E5E2DC] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <!-- 彈窗標題列 -->
@@ -359,27 +359,34 @@
                         <i class="fa-solid fa-clipboard-check text-sm"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-[#2C2A29] m-0">新增／編輯案件評估</h3>
-                        <p class="text-[11px] text-stone-400 m-0">總部案件管理｜建檔預覽</p>
+                        <h3 class="text-sm font-bold text-[#2C2A29] m-0">新增／編輯案件</h3>
+                        <p id="edit-case-time-display" class="text-[11px] text-stone-400 m-0">雲端同步模式（Supabase）</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeAddCaseModal()" class="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-100 transition cursor-pointer bg-transparent border-0">
+                <button type="button" onclick="closeModal('editCaseModal')" class="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-100 transition cursor-pointer bg-transparent border-0">
                     <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>
 
             <!-- 表單內容區 -->
-            <form id="hq-eval-form" onsubmit="saveHqEvalCase(event)" class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+            <div class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
                 <input type="hidden" id="edit-case-id">
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                        <label class="block text-[11px] font-bold text-stone-600 mb-1">客戶名稱 <span class="text-rose-500">*</span></label>
-                        <input type="text" id="edit-case-client" required placeholder="例：〇〇工業股份有限公司" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">案件名稱 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="edit-case-name" required placeholder="例：〇〇工業特定工廠登記評估" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-stone-600 mb-1">案件名稱 <span class="text-rose-500">*</span></label>
-                        <input type="text" id="edit-case-name" required placeholder="例：特定工廠登記改善評估" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">工作進度</label>
+                        <select id="edit-case-progress-status" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            <option value="評估中">評估中</option>
+                            <option value="準備簽約">準備簽約</option>
+                            <option value="案件簽約">案件簽約</option>
+                            <option value="結案">結案</option>
+                            <option value="廢件">廢件</option>
+                            <option value="失敗">失敗</option>
+                        </select>
                     </div>
                 </div>
 
@@ -389,52 +396,40 @@
                         <input type="text" id="edit-case-service-detail" placeholder="例：特定工廠登記、環保核准、變更編定..." class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-stone-600 mb-1">預估金額 (NT$)</label>
-                        <input type="number" id="edit-case-amount" min="0" placeholder="例：150000" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono font-bold focus:outline-none focus:border-[#C59B63]">
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">案件地址</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="edit-case-address" placeholder="完整地址（可一鍵開啟地圖）" class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            <button type="button" onclick="openGoogleMap()" class="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0">
+                                <i class="fa-solid fa-location-dot mr-1"></i>地圖
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">報價金額 (NT$)</label>
+                        <input type="number" id="quote-price-amount" min="0" placeholder="例：200000" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono font-bold focus:outline-none focus:border-[#C59B63]">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">簽約金額 (NT$)</label>
+                        <input type="number" id="contract-amount" min="0" oninput="if(typeof calculateQuoteTotals==='function') calculateQuoteTotals()" placeholder="例：180000" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono font-bold text-rose-600 focus:outline-none focus:border-[#C59B63]">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-stone-600 mb-1">案件地址</label>
-                    <div class="flex items-center gap-2">
-                        <input type="text" id="edit-case-address" placeholder="請輸入完整地址（可一鍵開啟 Google 地圖）" class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                        <button type="button" onclick="openGoogleMap()" class="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0">
-                            <i class="fa-solid fa-location-dot mr-1"></i>地圖
-                        </button>
-                    </div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">案件即時說明／備註</label>
+                    <textarea id="edit-case-note" rows="3" placeholder="簡述客戶需求、法規現況、轉介來源或聯繫注意事項..." class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
                 </div>
-
-                <!-- 土地地段地號（保留動態多筆列，避免重複欄位） -->
-                <div class="bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <label class="text-[11px] font-bold text-stone-700 m-0">
-                            <i class="fa-solid fa-map text-[#C59B63] mr-1"></i>地段地號（支援多筆）
-                        </label>
-                        <button type="button" onclick="addLandRow()" class="px-2.5 py-1 bg-white hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] text-[#2C2A29] rounded-lg text-[11px] font-bold transition cursor-pointer">
-                            <i class="fa-solid fa-plus text-[#C59B63] mr-1"></i>新增一筆地號
-                        </button>
-                    </div>
-                    <div id="land-rows-container" class="space-y-2"></div>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-stone-600 mb-1">案件內容／評估說明</label>
-                    <textarea id="edit-case-desc" rows="3" placeholder="簡述客戶需求、法規現況、可行性評估..." class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-stone-600 mb-1">內部備註</label>
-                    <textarea id="edit-case-note" rows="2" placeholder="例：轉介來源、聯繫注意事項..." class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
-                </div>
-            </form>
+            </div>
 
             <!-- 彈窗底部按鈕 -->
             <div class="px-5 py-3.5 border-t border-stone-100 bg-[#FAFAF8] flex justify-end gap-2 shrink-0">
-                <button type="button" onclick="closeAddCaseModal()" class="px-4 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-600 rounded-xl text-xs font-bold transition cursor-pointer">
+                <button type="button" onclick="closeModal('editCaseModal')" class="px-4 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-600 rounded-xl text-xs font-bold transition cursor-pointer">
                     取消
                 </button>
-                <button type="submit" form="hq-eval-form" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
-                    <i class="fa-solid fa-floppy-disk mr-1"></i>儲存評估案件
+                <button type="button" onclick="saveNewCase()" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i>儲存至雲端
                 </button>
             </div>
         </div>
@@ -464,7 +459,7 @@
             'renwu-failed': '仁武｜案件失敗',
             'renwu-trash': '仁武｜廢件',
             // 其他
-            'all-cases': '案件資料表',
+            'all-cases': '全集團案件管理中心',
             'real-estate-cases': '不動產買賣案件',
             'tools': '工具專區',
             'expenses': '自填支出',
@@ -493,195 +488,6 @@
             document.getElementById('mobile-overlay')?.classList.remove('show');
         });
 
-        // ==========================================
-        // 總部｜案件評估（暫存預覽版，不寫死年份）
-        // ==========================================
-        const HQ_EVAL_STORAGE_KEY = 'ruili_hq_eval_preview';
-
-        function getHqEvalCases() {
-            try {
-                const raw = localStorage.getItem(HQ_EVAL_STORAGE_KEY);
-                return raw ? JSON.parse(raw) : [];
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function setHqEvalCases(list) {
-            localStorage.setItem(HQ_EVAL_STORAGE_KEY, JSON.stringify(list));
-        }
-
-        function escapeText(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        // 新增一筆空白土地輸入列
-        window.addLandRow = function(sectionVal = '', noVal = '') {
-            const landContainer = document.getElementById('land-rows-container');
-            if (!landContainer) return;
-
-            const row = document.createElement('div');
-            row.className = 'land-row flex items-center gap-2';
-            row.innerHTML = `
-                <input type="text" class="land-section flex-1 min-w-0 box-border px-3 py-1.5 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]" placeholder="地段（例：仁武段）" value="${escapeText(sectionVal)}">
-                <input type="text" class="land-no flex-1 min-w-0 box-border px-3 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-mono focus:outline-none focus:border-[#C59B63]" placeholder="地號（例：123-4）" value="${escapeText(noVal)}">
-                <button type="button" onclick="this.parentElement.remove()" class="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer bg-transparent border-0" title="移除此筆">
-                    <i class="fa-solid fa-trash-can text-xs"></i>
-                </button>
-            `;
-            landContainer.appendChild(row);
-        };
-
-        // 開啟新增案件評估彈窗
-        window.openAddCaseModal = function() {
-            const idInput = document.getElementById('edit-case-id');
-            if (idInput) idInput.value = '';
-
-            ['edit-case-client', 'edit-case-name', 'edit-case-service-detail', 'edit-case-address', 'edit-case-desc', 'edit-case-note', 'edit-case-amount'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.value = '';
-            });
-
-            const landContainer = document.getElementById('land-rows-container');
-            if (landContainer) {
-                landContainer.innerHTML = '';
-                window.addLandRow();
-            }
-
-            document.getElementById('editCaseModal')?.classList.remove('hidden');
-        };
-
-        // 關閉彈窗
-        window.closeAddCaseModal = function() {
-            document.getElementById('editCaseModal')?.classList.add('hidden');
-        };
-
-        // 開啟 Google 地圖
-        window.openGoogleMap = function() {
-            const addressInput = document.getElementById('edit-case-address');
-            const address = addressInput ? addressInput.value.trim() : '';
-            if (address) {
-                window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, '_blank', 'noopener,noreferrer');
-            } else {
-                alert('請先輸入案件地址！');
-            }
-        };
-
-        // 儲存評估案件（暫存於瀏覽器供欄位預覽）
-        window.saveHqEvalCase = function(event) {
-            event.preventDefault();
-            const lands = [];
-            document.querySelectorAll('#land-rows-container .land-row').forEach(row => {
-                const section = row.querySelector('.land-section')?.value.trim() || '';
-                const no = row.querySelector('.land-no')?.value.trim() || '';
-                if (section || no) lands.push({ section, no });
-            });
-
-            const newCase = {
-                id: Date.now(),
-                client: document.getElementById('edit-case-client').value.trim(),
-                name: document.getElementById('edit-case-name').value.trim(),
-                serviceDetail: document.getElementById('edit-case-service-detail').value.trim(),
-                address: document.getElementById('edit-case-address').value.trim(),
-                lands,
-                desc: document.getElementById('edit-case-desc').value.trim(),
-                note: document.getElementById('edit-case-note').value.trim(),
-                amount: Number(document.getElementById('edit-case-amount').value) || 0,
-                createdAt: new Date().toISOString().split('T')[0]
-            };
-
-            const list = getHqEvalCases();
-            list.unshift(newCase);
-            setHqEvalCases(list);
-            window.closeAddCaseModal();
-            window.renderHqEvalView();
-        };
-
-        // 刪除單筆預覽案件
-        window.deleteHqEvalCase = function(id) {
-            if (!confirm('確定要刪除此筆評估案件嗎？')) return;
-            const list = getHqEvalCases().filter(item => item.id !== id);
-            setHqEvalCases(list);
-            window.renderHqEvalView();
-        };
-
-        // 渲染總部｜案件評估畫面
-        window.renderHqEvalView = function() {
-            const viewContent = document.getElementById('view-content');
-            if (!viewContent) return;
-            viewContent.classList.add('tools-mode');
-
-            const list = getHqEvalCases();
-
-            viewContent.innerHTML = `
-                <div class="space-y-4 w-full">
-                    <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between sm:items-center gap-3 shadow-sm">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-[#FAF3E6] text-[#C59B63] flex items-center justify-center text-base shrink-0">
-                                <i class="fa-solid fa-clipboard-check"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-bold text-[#2C2A29] m-0">總部｜案件評估清單</h3>
-                                <p class="text-xs text-stone-400 m-0 mt-0.5">點擊右上角「＋ 新增案件評估」即可測試完整建檔欄位</p>
-                            </div>
-                        </div>
-                        <button type="button" onclick="openAddCaseModal()" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap cursor-pointer self-end sm:self-auto">
-                            <i class="fa-solid fa-plus mr-1"></i>新增案件評估
-                        </button>
-                    </div>
-
-                    <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 shadow-sm">
-                        <div class="w-full overflow-x-auto border border-[#E5E2DC] rounded-xl">
-                            <table class="w-full text-left text-xs border-collapse min-w-[680px]">
-                                <thead>
-                                    <tr class="bg-[#F5F4F0] text-stone-500 border-b border-[#E5E2DC]">
-                                        <th class="p-3 font-bold w-24 whitespace-nowrap">建檔日期</th>
-                                        <th class="p-3 font-bold w-36 whitespace-nowrap">客戶名稱</th>
-                                        <th class="p-3 font-bold w-40 whitespace-nowrap">案件名稱</th>
-                                        <th class="p-3 font-bold w-32 whitespace-nowrap">服務項目</th>
-                                        <th class="p-3 font-bold whitespace-nowrap">地段地號 / 地址</th>
-                                        <th class="p-3 font-bold w-28 text-right whitespace-nowrap">預估金額</th>
-                                        <th class="p-3 font-bold w-14 text-center whitespace-nowrap">操作</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-stone-100 bg-white">
-                                    ${list.length === 0 ? `
-                                        <tr>
-                                            <td colspan="7" class="py-10 text-center text-stone-400">
-                                                尚無案件評估資料，請點右上角「＋ 新增案件評估」試填看看。
-                                            </td>
-                                        </tr>
-                                    ` : list.map(item => `
-                                        <tr class="hover:bg-stone-50 transition">
-                                            <td class="p-3 font-mono text-stone-500 whitespace-nowrap">${escapeText(item.createdAt)}</td>
-                                            <td class="p-3 font-bold text-[#2C2A29] whitespace-nowrap">${escapeText(item.client)}</td>
-                                            <td class="p-3 text-stone-700">${escapeText(item.name)}</td>
-                                            <td class="p-3 text-stone-600">${escapeText(item.serviceDetail) || '-'}</td>
-                                            <td class="p-3 text-stone-600">
-                                                ${item.lands && item.lands.length ? `<div class="text-[11px] font-mono text-[#A67C42]">${item.lands.map(l => `${escapeText(l.section)} ${escapeText(l.no)}`).join('、')}</div>` : ''}
-                                                ${item.address ? `<div class="text-[11px] text-stone-400">${escapeText(item.address)}</div>` : (!item.lands?.length ? '-' : '')}
-                                            </td>
-                                            <td class="p-3 font-mono font-bold text-right text-emerald-700 whitespace-nowrap">NT$ ${Number(item.amount).toLocaleString()}</td>
-                                            <td class="p-3 text-center whitespace-nowrap">
-                                                <button type="button" onclick="deleteHqEvalCase(${item.id})" class="bg-transparent border-0 text-stone-400 hover:text-rose-600 p-1 cursor-pointer transition" title="刪除">
-                                                    <i class="fa-solid fa-trash-can"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    `).join('')}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            `;
-        };
-
         // 切換左側選單與右邊畫面
         window.switchModule = function(moduleKey, btnEl) {
             document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -704,8 +510,16 @@
                     viewContent.innerHTML = window.renderToolsView();
                 } else if (moduleKey === 'expenses' && typeof window.renderExpensesModule === 'function') {
                     window.renderExpensesModule();
-                } else if (moduleKey === 'hq-eval' && typeof window.renderHqEvalView === 'function') {
-                    window.renderHqEvalView();
+                } else if (moduleKey === 'hq-eval' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('EVALUATION', '總部｜案件評估');
+                } else if (moduleKey === 'hq-signed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CONTRACTING', '總部｜簽約案件');
+                } else if (moduleKey === 'hq-failed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('FAILED', '總部｜案件失敗');
+                } else if (moduleKey === 'hq-trash' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('JUNK', '總部｜廢件');
+                } else if (moduleKey === 'all-cases' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('ALL', '全集團案件管理中心');
                 } else {
                     viewContent.classList.remove('tools-mode');
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
