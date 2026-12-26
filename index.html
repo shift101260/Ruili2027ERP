@@ -267,13 +267,13 @@
                         <button onclick="switchModule('hq-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>簽約案件</span>
                         </button>
-                        <button onclick="switchModule('hq-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
-                            <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>結案中心</span>
-                        </button>
-                        <button onclick="switchModule('hq-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
-                            <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
+                        <button onclick="switchModule('hq-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-check w-3.5 text-center"></i><span>結案中心</span>
                         </button>
                         <button onclick="switchModule('hq-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
+                        </button>
+                        <button onclick="switchModule('hq-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-box-archive w-3.5 text-center"></i><span>案件失敗</span>
                         </button>
                     </div>
@@ -295,13 +295,13 @@
                         <button onclick="switchModule('renwu-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>簽約案件</span>
                         </button>
-                        <button onclick="switchModule('renwu-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
-                            <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>結案中心</span>
-                        </button>
-                        <button onclick="switchModule('renwu-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
-                            <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
+                        <button onclick="switchModule('renwu-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-check w-3.5 text-center"></i><span>結案中心</span>
                         </button>
                         <button onclick="switchModule('renwu-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
+                        </button>
+                        <button onclick="switchModule('renwu-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-box-archive w-3.5 text-center"></i><span>案件失敗</span>
                         </button>
                     </div>
@@ -974,13 +974,15 @@
             'hq-war-room': '總部戰情室',
             'hq-eval': '總部｜案件評估',
             'hq-signed': '總部｜簽約案件',
+            'hq-closed': '總部｜結案中心',
+            'hq-trash': '總部｜廢件專區',
             'hq-failed': '總部｜案件失敗',
-            'hq-trash': '總部｜廢件',
             'renwu-war-room': '仁武戰情室',
             'renwu-eval': '仁武｜案件評估',
             'renwu-signed': '仁武｜簽約案件',
+            'renwu-closed': '仁武｜結案中心',
+            'renwu-trash': '仁武｜廢件專區',
             'renwu-failed': '仁武｜案件失敗',
-            'renwu-trash': '仁武｜廢件',
             'all-cases': '案件評估表',
             'real-estate-cases': '不動產買賣案件',
             'tools': '工具專區',
@@ -1186,10 +1188,22 @@
                     window.renderCaseManagementView('EVALUATION', '總部｜案件評估');
                 } else if (moduleKey === 'hq-signed' && typeof window.renderCaseManagementView === 'function') {
                     window.renderCaseManagementView('CONTRACTING', '總部｜簽約案件');
+                } else if (moduleKey === 'hq-closed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CLOSED', '總部｜結案中心');
+                } else if (moduleKey === 'hq-trash' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('JUNK', '總部｜廢件專區');
                 } else if (moduleKey === 'hq-failed' && typeof window.renderCaseManagementView === 'function') {
                     window.renderCaseManagementView('FAILED', '總部｜案件失敗');
-                } else if (moduleKey === 'hq-trash' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('JUNK', '總部｜廢件');
+                } else if (moduleKey === 'renwu-eval' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('EVALUATION', '仁武｜案件評估');
+                } else if (moduleKey === 'renwu-signed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CONTRACTING', '仁武｜簽約案件');
+                } else if (moduleKey === 'renwu-closed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CLOSED', '仁武｜結案中心');
+                } else if (moduleKey === 'renwu-trash' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('JUNK', '仁武｜廢件專區');
+                } else if (moduleKey === 'renwu-failed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('FAILED', '仁武｜案件失敗');
                 } else if (moduleKey === 'all-cases' && typeof window.renderCaseEvalSheetView === 'function') {
                     window.renderCaseEvalSheetView();
                 } else {
