@@ -207,8 +207,13 @@
             
             <!-- 選單區（纖細俐落版） -->
             <nav id="nav-menu" class="p-3 space-y-1 text-xs overflow-y-auto flex-1 custom-scrollbar">
-                <button onclick="switchModule('hq-cases', this)" class="nav-btn active w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg bg-[#C59B63] text-white font-medium transition">
-                    <i class="fa-solid fa-layer-group w-4 text-center"></i>
+                <button onclick="switchModule('war-room', this)" class="nav-btn active w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg bg-[#C59B63] text-white font-medium transition">
+                    <i class="fa-solid fa-chart-line w-4 text-center"></i>
+                    <span>戰情室總覽</span>
+                </button>
+
+                <button onclick="switchModule('hq-cases', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-layer-group w-4 text-center text-stone-400"></i>
                     <span>總部案件管理</span>
                 </button>
 
@@ -284,7 +289,7 @@
         <div class="ruili-container p-4 md:p-5 max-w-7xl w-full mx-auto">
             <header class="card-frame flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h2 id="page-title" style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ruili-dark);">總部案件管理</h2>
+                    <h2 id="page-title" style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ruili-dark);">戰情室總覽</h2>
                 </div>
                 <div class="flex gap-2 items-center">
                     <input type="text" id="case-search-input" class="form-input" placeholder="搜尋客戶名稱 / 案號..." style="width:100%; max-width:240px; padding:0.35rem 0.75rem; font-size:0.85rem;">
@@ -304,6 +309,7 @@
     <script>
         // 側邊欄模組對照表
         const MODULE_TITLES = {
+            'war-room': '戰情室總覽',
             'hq-cases': '總部案件管理',
             'renwu-cases': '仁武案件管理',
             'all-cases': '案件資料表',
@@ -346,7 +352,7 @@
             }
 
             // 2. 更新右邊標題與內容
-            const title = MODULE_TITLES[moduleKey] || '總部案件管理';
+            const title = MODULE_TITLES[moduleKey] || '戰情室總覽';
             const pageTitle = document.getElementById('page-title');
             const viewContent = document.getElementById('view-content');
 
@@ -370,10 +376,10 @@
             window.location.reload();
         };
 
-        // 頁面載入完成後，自動觸發一次預設顯示「總部案件管理」
+        // 頁面載入完成後，自動觸發一次預設顯示「戰情室總覽」
         document.addEventListener('DOMContentLoaded', () => {
             const firstBtn = document.querySelector('.nav-btn');
-            if (firstBtn) window.switchModule('hq-cases', firstBtn);
+            if (firstBtn) window.switchModule('war-room', firstBtn);
         });
     </script>
 </body>
