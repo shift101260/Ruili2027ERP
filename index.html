@@ -143,9 +143,16 @@
         .card-frame {
             background: var(--ruili-card-bg);
             border: 1px solid var(--ruili-border);
-            border-radius: 10px;
-            padding: 0.65rem 1.25rem;
+            border-radius: 12px;
+            padding: 0.75rem 1.25rem;
             margin-bottom: 0.75rem;
+        }
+        /* 工具專區卡片外層透明，讓每張圓角白卡浮在米色背景上，跟截圖一樣乾淨大氣 */
+        .card-frame.tools-mode {
+            background: transparent;
+            border: none;
+            padding: 0.25rem 0;
+            box-shadow: none;
         }
         .hidden {
             display: none !important;
@@ -286,7 +293,7 @@
             </button>
         </div>
 
-        <div class="ruili-container p-4 md:p-5 max-w-7xl w-full mx-auto">
+        <div class="ruili-container p-4 md:p-6 max-w-7xl w-full mx-auto">
             <header class="card-frame flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h2 id="page-title" style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ruili-dark);">戰情室總覽</h2>
@@ -319,41 +326,41 @@
             'calculator': '試算專區'
         };
 
-        // 工具專區清單資料（可隨時在此增減）
+        // 工具專區清單（柔和色塊圖示 + 副標題 + 彈窗查詢 + 一鍵複製網址）
         const TOOL_GROUPS = [
             {
                 category: '一般調查',
-                icon: 'fa-magnifying-glass',
-                color: 'text-sky-600 bg-sky-50 border-sky-200',
+                icon: 'fa-map-location-dot',
+                iconColor: 'text-emerald-600',
                 items: [
-                    { name: '測繪雲', url: 'https://maps.nlsc.gov.tw/T09/mobilemap.action', id: 'nlsc' },
-                    { name: '商業司', url: 'https://findbiz.nat.gov.tw/fts/query/QueryBar/queryInit.do?disj=26AB7560D2261C68C6ACED2F1A9BDD54&fhl=zh_TW', id: 'findbiz' },
-                    { name: '工廠登記證', url: 'https://serv.gcis.nat.gov.tw/Fidbweb/index.jsp', id: 'fidb' },
-                    { name: '法學資料庫', url: 'https://judgment.judicial.gov.tw/LAW_Mobile_FJUD/FJUD/default.aspx', id: 'law' },
-                    { name: '農林行航照', url: 'https://www.asrs.gov.tw/', id: 'asrs' },
-                    { name: '特登公開資訊', url: 'https://sdd.nat.gov.tw/FactoryMCLA/web/information/list.php', id: 'sdd' }
+                    { name: '測繪雲', desc: '地籍圖快速定位與查詢', url: 'https://maps.nlsc.gov.tw/T09/mobilemap.action', id: 'nlsc', icon: 'fa-map', box: 'bg-emerald-50 text-emerald-700' },
+                    { name: '商業司', desc: '企業背景與登記資訊', url: 'https://findbiz.nat.gov.tw/fts/query/QueryBar/queryInit.do?disj=26AB7560D2261C68C6ACED2F1A9BDD54&fhl=zh_TW', id: 'findbiz', icon: 'fa-building', box: 'bg-sky-50 text-sky-600' },
+                    { name: '工廠登記證', desc: '工廠登記資料查驗', url: 'https://serv.gcis.nat.gov.tw/Fidbweb/index.jsp', id: 'fidb', icon: 'fa-industry', box: 'bg-amber-50 text-amber-600' },
+                    { name: '法學資料庫', desc: '司法院裁判書查詢', url: 'https://judgment.judicial.gov.tw/LAW_Mobile_FJUD/FJUD/default.aspx', id: 'law', icon: 'fa-scale-balanced', box: 'bg-indigo-50 text-indigo-600' },
+                    { name: '農林行航照', desc: '歷史航空照片圖資', url: 'https://www.asrs.gov.tw/', id: 'asrs', icon: 'fa-plane-up', box: 'bg-teal-50 text-teal-600' },
+                    { name: '特登公開資訊', desc: '特定工廠名單與公告', url: 'https://sdd.nat.gov.tw/FactoryMCLA/web/information/list.php', id: 'sdd', icon: 'fa-file-pdf', box: 'bg-orange-50 text-orange-600' }
                 ]
             },
             {
                 category: '不動產買賣調查',
-                icon: 'fa-house-chimney',
-                color: 'text-amber-700 bg-amber-50 border-amber-200',
+                icon: 'fa-calculator',
+                iconColor: 'text-indigo-600',
                 items: [
-                    { name: '實價登錄', url: 'https://lvr.land.moi.gov.tw/', id: 'lvr' },
-                    { name: '嫌惡設施', url: 'https://www.map.com.tw', id: 'map_com' },
-                    { name: '土壤液化', url: 'https://www.liquid.net.tw/cgs/Web/Map.aspx', id: 'liquid' },
-                    { name: '謄本調閱', url: 'https://ep1.land.nat.gov.tw/Home/EpaperManual1', id: 'ep1' },
-                    { name: '光特謄本調閱', url: 'https://pqt-kcgetw.land.nat.gov.tw/Logout.action', id: 'pqt' },
-                    { name: '高雄使用分區', url: 'https://urban-web.kcg.gov.tw/KDA/web_page/KDAN030100.jsp?PK01=KDA010400', id: 'kcg_urban' }
+                    { name: '實價登錄', desc: '不動產交易行情查詢', url: 'https://lvr.land.moi.gov.tw/', id: 'lvr', icon: 'fa-chart-simple', box: 'bg-indigo-50 text-indigo-600' },
+                    { name: '嫌惡設施', desc: '周邊環境與設施檢視', url: 'https://www.map.com.tw', id: 'map_com', icon: 'fa-triangle-exclamation', box: 'bg-rose-50 text-rose-600' },
+                    { name: '土壤液化', desc: '地質敏感與潛勢圖', url: 'https://www.liquid.net.tw/cgs/Web/Map.aspx', id: 'liquid', icon: 'fa-water', box: 'bg-cyan-50 text-cyan-600' },
+                    { name: '謄本調閱', desc: '地政電傳謄本申請', url: 'https://ep1.land.nat.gov.tw/Home/EpaperManual1', id: 'ep1', icon: 'fa-file-lines', box: 'bg-purple-50 text-purple-600' },
+                    { name: '光特謄本調閱', desc: '快速謄本查詢系統', url: 'https://pqt-kcgetw.land.nat.gov.tw/Logout.action', id: 'pqt', icon: 'fa-bolt', box: 'bg-violet-50 text-violet-600' },
+                    { name: '高雄使用分區', desc: '都市計畫分區查詢', url: 'https://urban-web.kcg.gov.tw/KDA/web_page/KDAN030100.jsp?PK01=KDA010400', id: 'kcg_urban', icon: 'fa-city', box: 'bg-blue-50 text-blue-600' }
                 ]
             },
             {
                 category: '睿立官方網站',
                 icon: 'fa-globe',
-                color: 'text-stone-700 bg-stone-100 border-stone-300',
+                iconColor: 'text-[#C59B63]',
                 items: [
-                    { name: '官方網站', url: 'https://www.yuanyeh.com.tw/', id: 'yuanyeh_web' },
-                    { name: '官方網站後台', url: 'https://www.yuanyeh.com.tw/AWS-Backyard/login', id: 'yuanyeh_admin' }
+                    { name: '官方網站', desc: '睿立／元業前台首頁', url: 'https://www.yuanyeh.com.tw/', id: 'yuanyeh_web', icon: 'fa-globe', box: 'bg-[#FAF3E6] text-[#B38952]' },
+                    { name: '官方網站後台', desc: '網站內容管理入口', url: 'https://www.yuanyeh.com.tw/AWS-Backyard/login', id: 'yuanyeh_admin', icon: 'fa-sliders', box: 'bg-stone-100 text-stone-700' }
                 ]
             }
         ];
@@ -376,65 +383,59 @@
             }
         };
 
-        // 一鍵複製網址並顯示提示
-        window.copyToolUrl = function(url, btnEl) {
+        // 一鍵複製網址並顯示打勾提示
+        window.copyToolUrl = function(e, url, btnEl) {
+            e.stopPropagation(); // 防止觸發整張卡片的彈窗點擊
             navigator.clipboard.writeText(url).then(() => {
-                const originalHtml = btnEl.innerHTML;
-                btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> <span class="text-emerald-700">已複製</span>';
-                btnEl.classList.add('border-emerald-300', 'bg-emerald-50');
+                const icon = btnEl.querySelector('i');
+                if (icon) {
+                    icon.className = 'fa-solid fa-check text-emerald-600';
+                }
+                btnEl.classList.add('bg-emerald-50', 'border-emerald-200');
+                btnEl.title = '已複製網址！';
                 setTimeout(() => {
-                    btnEl.innerHTML = originalHtml;
-                    btnEl.classList.remove('border-emerald-300', 'bg-emerald-50');
-                }, 1500);
+                    if (icon) icon.className = 'fa-regular fa-copy';
+                    btnEl.classList.remove('bg-emerald-50', 'border-emerald-200');
+                    btnEl.title = '複製網址';
+                }, 1400);
             }).catch(() => {
                 prompt('複製失敗，請手動複製網址：', url);
             });
         };
 
-        // 渲染工具專區畫面
+        // 渲染高質感圓角卡片工具專區
         function renderToolsView() {
-            let html = `
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E2DC]">
-                    <p class="text-xs text-stone-500 m-0">
-                        <i class="fa-solid fa-circle-info text-[#C59B63] mr-1"></i>
-                        點擊「<strong>彈窗查詢</strong>」可同時開啟多個獨立視窗並排作業，不會蓋掉原本查詢的進度。
-                    </p>
-                </div>
-                <div class="space-y-6">
-            `;
+            let html = `<div class="space-y-7">`;
 
             TOOL_GROUPS.forEach(group => {
                 html += `
                     <div>
-                        <h3 class="text-sm font-bold text-[#2C2A29] mb-3 flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-md border ${group.color} flex items-center justify-center text-xs">
-                                <i class="fa-solid ${group.icon}"></i>
-                            </span>
-                            ${group.category}
+                        <h3 class="text-[15px] font-bold text-stone-700 mb-3.5 flex items-center gap-2 tracking-wide">
+                            <i class="fa-solid ${group.icon} ${group.iconColor} text-base"></i>
+                            <span>${group.category}</span>
                         </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                 `;
 
                 group.items.forEach(item => {
                     const safeUrl = item.url.replace(/'/g, "\\'");
                     const safeName = item.name.replace(/'/g, "\\'");
                     html += `
-                        <div class="border border-[#E5E2DC] rounded-xl p-3.5 bg-[#FAFAF8] hover:border-[#C59B63] hover:bg-white transition flex flex-col justify-between gap-3">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="font-semibold text-[#2C2A29] text-sm">${item.name}</div>
-                                    <div class="text-[11px] text-stone-400 truncate max-w-[200px] mt-0.5" title="${item.url}">${item.url}</div>
-                                </div>
+                        <div onclick="openToolPopup('${safeUrl}', '${item.id}', '${safeName}')" class="group bg-white border border-[#E5E2DC] rounded-2xl p-4 flex items-center gap-3.5 cursor-pointer hover:border-[#C59B63] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                            <div class="w-12 h-12 rounded-xl ${item.box} flex items-center justify-center text-lg shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                <i class="fa-solid ${item.icon}"></i>
                             </div>
-                            <div class="flex items-center gap-2 pt-1 border-t border-[#E5E2DC]/60">
-                                <button type="button" onclick="openToolPopup('${safeUrl}', '${item.id}', '${safeName}')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#C59B63] hover:bg-[#B38952] text-white text-xs font-medium transition cursor-pointer flex items-center justify-center gap-1.5 border-0">
-                                    <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
-                                    彈窗查詢
+                            <div class="min-w-0 flex-1">
+                                <div class="font-bold text-[#2C2A29] text-[14px] leading-snug truncate">${item.name}</div>
+                                <div class="text-[11px] text-stone-400 truncate mt-0.5">${item.desc}</div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="copyToolUrl(event, '${safeUrl}', this)" title="複製網址" class="w-7 h-7 rounded-lg border border-transparent hover:border-[#E5E2DC] hover:bg-stone-50 text-stone-400 hover:text-stone-700 flex items-center justify-center transition cursor-pointer bg-transparent">
+                                    <i class="fa-regular fa-copy text-xs"></i>
                                 </button>
-                                <button type="button" onclick="copyToolUrl('${safeUrl}', this)" class="py-1.5 px-2.5 rounded-lg border border-[#E5E2DC] bg-white hover:bg-stone-50 text-stone-600 text-xs transition cursor-pointer flex items-center justify-center gap-1">
-                                    <i class="fa-regular fa-copy text-[11px]"></i>
-                                    <span>複製網址</span>
-                                </button>
+                                <span title="彈窗查詢" class="w-7 h-7 rounded-lg text-stone-300 group-hover:text-[#C59B63] flex items-center justify-center transition">
+                                    <i class="fa-solid fa-up-right-from-square text-xs"></i>
+                                </span>
                             </div>
                         </div>
                     `;
@@ -454,25 +455,18 @@
         window.toggleSidebar = function() {
             const sidebar = document.getElementById('ruili-sidebar');
             const overlay = document.getElementById('mobile-overlay');
-            if (sidebar) {
-                sidebar.classList.toggle('-translate-x-full');
-            }
-            if (overlay) {
-                overlay.classList.toggle('show');
-            }
+            if (sidebar) sidebar.classList.toggle('-translate-x-full');
+            if (overlay) overlay.classList.toggle('show');
         };
 
         // 點擊半透明遮罩時自動收合側邊欄
         document.getElementById('mobile-overlay')?.addEventListener('click', () => {
-            const sidebar = document.getElementById('ruili-sidebar');
-            const overlay = document.getElementById('mobile-overlay');
-            if (sidebar) sidebar.classList.add('-translate-x-full');
-            if (overlay) overlay.classList.remove('show');
+            document.getElementById('ruili-sidebar')?.classList.add('-translate-x-full');
+            document.getElementById('mobile-overlay')?.classList.remove('show');
         });
 
         // 切換左側選單與右邊畫面
         window.switchModule = function(moduleKey, btnEl) {
-            // 1. 更新左側按鈕金色選中狀態
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.classList.remove('active', 'bg-[#C59B63]', 'text-white', 'font-medium');
                 btn.classList.add('text-stone-300');
@@ -482,7 +476,6 @@
                 btnEl.classList.remove('text-stone-300');
             }
 
-            // 2. 更新右邊標題與內容
             const title = MODULE_TITLES[moduleKey] || '戰情室總覽';
             const pageTitle = document.getElementById('page-title');
             const viewContent = document.getElementById('view-content');
@@ -490,13 +483,14 @@
             if (pageTitle) pageTitle.textContent = title;
             if (viewContent) {
                 if (moduleKey === 'tools') {
+                    viewContent.classList.add('tools-mode');
                     viewContent.innerHTML = renderToolsView();
                 } else {
+                    viewContent.classList.remove('tools-mode');
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
                 }
             }
 
-            // 3. 手機版點選選單後自動收合側邊欄
             if (window.innerWidth < 768) {
                 document.getElementById('ruili-sidebar')?.classList.add('-translate-x-full');
                 document.getElementById('mobile-overlay')?.classList.remove('show');
