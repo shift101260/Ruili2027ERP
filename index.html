@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/layout.css">
     <style>
         body { font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; background: #F5F4F0; color: #2C2A29; }
         .nav-item.active { background: #C59B63; color: #FFFFFF; }
@@ -88,6 +90,62 @@
     <script src="js/modules/case-management.js"></script>
     <script src="js/modules/case-eval-sheet.js"></script>
     <script>
+        function readJsonArray(key) {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+                return Array.isArray(parsed) ? parsed : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function renderWarRoomDashboard() {
+            const vc = document.getElementById('view-content');
+            if (!vc) return;
+            vc.classList.remove('tools-mode');
+
+            const evalList = readJsonArray('ruili_case_eval_sheets_v1');
+            const caseList = readJsonArray('ruili_cases_v1');
+            const expList = readJsonArray('ruili_expenses_v1');
+            const expTotal = expList.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+            const activeCases = caseList.filter(c => c.status !== '已簽約' && c.status !== '失敗').length;
+            const branchLabel = window.currentModuleBranch === 'RENWU' ? '仁武直營店' : '高雄總公司';
+
+            vc.innerHTML = `
+                <div class="space-y-5">
+                    <div class="bg-white border border-[#E5E2DC] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <div class="text-[11px] font-bold tracking-[0.2em] text-[#C59B63]">RUILI WAR ROOM</div>
+                            <h3 class="text-lg font-bold text-[#2C2A29] mt-0.5">睿立集團戰情室總覽（${branchLabel}）</h3>
+                            <p class="text-xs text-stone-500 mt-1">已通過安全驗證，可直接切換各模組或查看本機／Supabase 快取摘要。</p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" onclick="window.switchModule('hq-eval')" class="px-3.5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">+ 新增案件評估表</button>
+                            <button type="button" onclick="window.switchModule('expenses')" class="px-3.5 py-2 bg-[#242321] hover:bg-stone-800 text-white border-0 rounded-xl text-xs font-bold cursor-pointer">支出對帳</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <button type="button" onclick="window.switchModule('hq-eval')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] transition cursor-pointer">
+                            <div class="text-xs text-[#C59B63] font-bold">評估與匯出</div>
+                            <div class="text-2xl font-bold text-[#2C2A29] font-mono mt-1">${evalList.length} <span class="text-xs font-normal text-stone-500">份評估表</span></div>
+                            <div class="text-xs text-stone-500 mt-2">點此進入案件評估表與 A4 PDF 列印</div>
+                        </button>
+                        <button type="button" onclick="window.switchModule('hq-cases')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] transition cursor-pointer">
+                            <div class="text-xs text-[#C59B63] font-bold">進度與封存</div>
+                            <div class="text-2xl font-bold text-[#2C2A29] font-mono mt-1">${activeCases} <span class="text-xs font-normal text-stone-500">筆進行中</span></div>
+                            <div class="text-xs text-stone-500 mt-2">累計建檔 ${caseList.length} 筆（已排除簽約／失敗於左側）</div>
+                        </button>
+                        <button type="button" onclick="window.switchModule('expenses')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] transition cursor-pointer">
+                            <div class="text-xs text-[#C59B63] font-bold">對帳與報表</div>
+                            <div class="text-2xl font-bold text-[#2C2A29] font-mono mt-1">NT$ ${expTotal.toLocaleString('zh-TW')}</div>
+                            <div class="text-xs text-stone-500 mt-2">共 ${expList.length} 筆支出紀錄，支援 CSV / PDF</div>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
         window.switchModule = function (viewKey) {
             document.querySelectorAll('.nav-item').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.view === viewKey);
@@ -107,46 +165,33 @@
             if (mpt) mpt.textContent = title;
 
             if (viewKey === 'hq-eval' || viewKey === 'renwu-eval') {
-                return window.renderCaseEvalSheetView?.();
+                if (typeof window.renderCaseEvalSheetView === 'function') {
+                    return window.renderCaseEvalSheetView();
+                }
             }
             if (viewKey === 'hq-cases') {
-                return window.renderCaseManagementView?.();
+                if (typeof window.renderCaseManagementView === 'function') {
+                    return window.renderCaseManagementView();
+                }
             }
             if (viewKey === 'expenses') {
-                return window.renderExpensesModule?.();
+                if (typeof window.renderExpensesModule === 'function') {
+                    return window.renderExpensesModule();
+                }
             }
             if (viewKey === 'tools') {
                 const vc = document.getElementById('view-content');
                 if (vc && typeof window.renderToolsView === 'function') {
                     vc.classList.add('tools-mode');
                     vc.innerHTML = window.renderToolsView();
+                    return;
                 }
-                return;
             }
-            const vc = document.getElementById('view-content');
-            if (vc) {
-                vc.classList.remove('tools-mode');
-                vc.innerHTML = `
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <button type="button" onclick="window.switchModule('hq-eval')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] cursor-pointer">
-                            <div class="text-xs text-[#C59B63] font-bold">評估與匯出</div>
-                            <div class="text-base font-bold mt-1">案件評估表</div>
-                        </button>
-                        <button type="button" onclick="window.switchModule('hq-cases')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] cursor-pointer">
-                            <div class="text-xs text-[#C59B63] font-bold">進度與封存</div>
-                            <div class="text-base font-bold mt-1">案件管理</div>
-                        </button>
-                        <button type="button" onclick="window.switchModule('expenses')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] cursor-pointer">
-                            <div class="text-xs text-[#C59B63] font-bold">對帳與報表</div>
-                            <div class="text-base font-bold mt-1">支出管理</div>
-                        </button>
-                    </div>
-                `;
-            }
+            renderWarRoomDashboard();
         };
 
         document.addEventListener('DOMContentLoaded', () => {
-            window.switchModule('war-room');
+            renderWarRoomDashboard();
         });
     </script>
 </body>
