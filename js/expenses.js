@@ -1,611 +1,368 @@
-// ==========================================
-// 睿立集團 ERP - 自填支出模組 (js/expenses.js)
-// ==========================================
+/**
+ * 睿立集團 ERP｜支出管理模組 (expenses.js)
+ * 支援：分店／分部篩選、新增／編輯／刪除支出、CSV 匯出、PDF 匯出、Supabase 同步
+ */
+(function () {
+    const STORAGE_KEY = 'ruili_expenses_v1';
+    let currentBranchFilter = 'ALL';
+    let editingId = null;
 
-const EXPENSE_CATEGORIES = [
-    { name: '規費', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
-    { name: '稅金', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
-    { name: '交際費', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-    { name: '差旅費', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
-    { name: '郵電費', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-    { name: '廣告費', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
-    { name: '交通補貼', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    { name: '文具用品', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-    { name: '其他費用', badge: 'bg-stone-100 text-stone-700 border-stone-200' }
-];
-
-const EXPENSE_MEMBERS = ['楊裕憲', '陳宥騰', '鄭家承', '樊靖畇', '楊淯淳'];
-
-const EXPENSE_YEARS_KEY = 'ruili_expenses_years_list';
-
-// 讀取已建立的年度清單（預設只有 2027 年）
-function getExpenseYears() {
-    const raw = localStorage.getItem(EXPENSE_YEARS_KEY);
-    if (!raw) {
-        const defaultYears = [2027];
-        localStorage.setItem(EXPENSE_YEARS_KEY, JSON.stringify(defaultYears));
-        return defaultYears;
+    function escExp(s) {
+        return String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
-    try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map(Number).sort((a, b) => b - a);
+
+    function loadExpenses() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            return Array.isArray(raw) ? raw : [];
+        } catch {
+            return [];
         }
-    } catch (e) {}
-    return [2027];
-}
-
-// 儲存年度清單
-function saveExpenseYears(years) {
-    const uniqueSorted = [...new Set(years.map(Number))].sort((a, b) => b - a);
-    localStorage.setItem(EXPENSE_YEARS_KEY, JSON.stringify(uniqueSorted));
-    return uniqueSorted;
-}
-
-// 預設選取 2027 年
-let currentExpenseYear = getExpenseYears()[0] || 2027;
-let currentExpenseMember = '楊裕憲';
-
-// 取得分類標籤樣式
-function getCategoryBadgeClass(catName) {
-    const found = EXPENSE_CATEGORIES.find(c => c.name === catName);
-    return found ? found.badge : 'bg-stone-100 text-stone-700 border-stone-200';
-}
-
-// HTML 安全跳脫
-function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
-// 讀取該年度資料
-function getExpenseData(year) {
-    const storageKey = `ruili_expenses_${year}`;
-    const rawData = localStorage.getItem(storageKey);
-    if (!rawData) {
-        const defaultData = {};
-        EXPENSE_MEMBERS.forEach(m => { defaultData[m] = []; });
-        localStorage.setItem(storageKey, JSON.stringify(defaultData));
-        return defaultData;
-    }
-    const parsed = JSON.parse(rawData);
-    EXPENSE_MEMBERS.forEach(m => {
-        if (!Array.isArray(parsed[m])) parsed[m] = [];
-    });
-    return parsed;
-}
-
-// 儲存該年度資料
-function saveExpenseData(year, data) {
-    localStorage.setItem(`ruili_expenses_${year}`, JSON.stringify(data));
-}
-
-// 新增年度（例如 2028）
-function addExpenseYear() {
-    const years = getExpenseYears();
-    const suggested = Math.max(...years) + 1;
-    const input = prompt('請輸入要新增的年度（例如：2028）：', String(suggested));
-    if (!input) return;
-
-    const newYear = Number(input.trim());
-    if (!Number.isInteger(newYear) || newYear < 2000 || newYear > 2100) {
-        alert('請輸入有效的西元年份（例如 2028）');
-        return;
     }
 
-    if (!years.includes(newYear)) {
-        years.push(newYear);
-        saveExpenseYears(years);
+    function saveExpenses(list) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     }
 
-    currentExpenseYear = newYear;
-    renderExpensesModule();
-}
-
-// 刪除目前選取的年度
-function deleteExpenseYear() {
-    const years = getExpenseYears();
-    if (years.length <= 1) {
-        alert('系統至少需保留一個年度檔案，無法刪除最後一個年度。');
-        return;
+    function formatMoney(n) {
+        const num = Number(n) || 0;
+        return 'NT$ ' + num.toLocaleString('zh-TW');
     }
 
-    const targetYear = Number(currentExpenseYear);
-    if (!confirm(`確定要刪除「${targetYear} 年度」嗎？\n此動作將一併移除該年度所有成員的支出明細，且無法復原！`)) {
-        return;
+    async function syncExpenseToSupabase(action, payload) {
+        const client = window.supabaseClient;
+        if (!client) return;
+        try {
+            if (action === 'upsert') {
+                await client.from('expenses').upsert(payload, { onConflict: 'id' });
+            } else if (action === 'delete') {
+                await client.from('expenses').delete().eq('id', payload.id);
+            }
+        } catch (err) {
+            console.warn('[expenses] Supabase 同步略過或失敗:', err?.message || err);
+        }
     }
 
-    const updatedYears = years.filter(y => y !== targetYear);
-    saveExpenseYears(updatedYears);
-    localStorage.removeItem(`ruili_expenses_${targetYear}`);
+    window.setExpenseBranchFilter = function (branch) {
+        currentBranchFilter = branch || 'ALL';
+        window.renderExpensesModule();
+    };
 
-    currentExpenseYear = updatedYears[0];
-    renderExpensesModule();
-}
+    window.openExpenseModal = function (id) {
+        const modal = document.getElementById('expenseModal');
+        if (!modal) return;
+        editingId = id || null;
+        const found = id ? loadExpenses().find(x => x.id === id) : null;
 
-// 一鍵匯出 PDF（開啟獨立 A4 排版視窗並叫出列印／另存 PDF）
-function exportExpensesPdf() {
-    const data = getExpenseData(currentExpenseYear);
+        document.getElementById('exp-id').value = found?.id || '';
+        document.getElementById('exp-date').value = found?.date || new Date().toISOString().slice(0, 10);
+        document.getElementById('exp-branch').value = found?.branch || (window.currentModuleBranch === 'RENWU' ? 'RENWU' : 'HQ');
+        document.getElementById('exp-category').value = found?.category || '行政雜支';
+        document.getElementById('exp-title').value = found?.title || '';
+        document.getElementById('exp-amount').value = found?.amount ?? '';
+        document.getElementById('exp-payer').value = found?.payer || '';
+        document.getElementById('exp-status').value = found?.status || '待對帳';
+        document.getElementById('exp-note').value = found?.note || '';
 
-    const memberTotals = {};
-    let grandTotal = 0;
-    let totalItemsCount = 0;
-    const categoryStats = {};
+        modal.classList.remove('hidden');
+    };
 
-    EXPENSE_MEMBERS.forEach(m => {
-        const list = data[m] || [];
-        let sum = 0;
-        list.forEach(item => {
-            const amt = Number(item.amount) || 0;
-            sum += amt;
-            const cat = item.category || '其他費用';
-            if (!categoryStats[cat]) categoryStats[cat] = { count: 0, amount: 0 };
-            categoryStats[cat].count += 1;
-            categoryStats[cat].amount += amt;
-            totalItemsCount += 1;
+    window.closeExpenseModal = function () {
+        document.getElementById('expenseModal')?.classList.add('hidden');
+        editingId = null;
+    };
+
+    window.saveExpenseItem = async function () {
+        const title = (document.getElementById('exp-title')?.value || '').trim();
+        const amount = Number(document.getElementById('exp-amount')?.value || 0);
+        if (!title) return alert('請輸入支出項目名稱！');
+        if (!Number.isFinite(amount) || amount < 0) return alert('請輸入正確的金額！');
+
+        const id = editingId || (document.getElementById('exp-id')?.value || '').trim() || ('EXP-' + Date.now());
+        const item = {
+            id,
+            date: document.getElementById('exp-date')?.value || new Date().toISOString().slice(0, 10),
+            branch: document.getElementById('exp-branch')?.value || 'HQ',
+            category: document.getElementById('exp-category')?.value || '行政雜支',
+            title,
+            amount,
+            payer: (document.getElementById('exp-payer')?.value || '').trim(),
+            status: document.getElementById('exp-status')?.value || '待對帳',
+            note: (document.getElementById('exp-note')?.value || '').trim(),
+            updated_at: new Date().toISOString()
+        };
+
+        const list = loadExpenses().filter(x => x.id !== id);
+        list.unshift(item);
+        saveExpenses(list);
+        await syncExpenseToSupabase('upsert', item);
+
+        window.closeExpenseModal();
+        window.renderExpensesModule();
+    };
+
+    window.deleteExpenseItem = async function (id) {
+        if (!confirm('確定要刪除此筆支出紀錄嗎？')) return;
+        const list = loadExpenses().filter(x => x.id !== id);
+        saveExpenses(list);
+        await syncExpenseToSupabase('delete', { id });
+        window.renderExpensesModule();
+    };
+
+    window.exportExpensesCsv = function () {
+        const list = getFilteredExpenses();
+        const headers = ['單號', '日期', '據點', '類別', '項目', '金額', '經手人', '狀態', '備註'];
+        const rows = list.map(x => [
+            x.id, x.date, x.branch, x.category, x.title, x.amount, x.payer, x.status, x.note
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ruili-expenses-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    window.exportExpensesPdf = function () {
+        const list = getFilteredExpenses();
+        const total = list.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+        const printWin = window.open('', '_blank', 'width=960,height=720');
+        if (!printWin) return alert('請允許彈出式視窗以匯出支出報表。');
+
+        const rowsHtml = list.map(x => `
+            <tr>
+                <td>${escExp(x.date)}</td>
+                <td>${escExp(x.branch === 'RENWU' ? '仁武直營店' : '高雄總公司')}</td>
+                <td>${escExp(x.category)}</td>
+                <td>${escExp(x.title)}</td>
+                <td style="text-align:right;font-family:monospace;">${escExp(formatMoney(x.amount))}</td>
+                <td>${escExp(x.payer || '-')}</td>
+                <td>${escExp(x.status || '-')}</td>
+            </tr>
+        `).join('');
+
+        printWin.document.write(`
+            <!doctype html>
+            <html lang="zh-Hant">
+            <head>
+                <meta charset="utf-8">
+                <title>睿立集團支出報表</title>
+                <style>
+                    body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; padding: 24px; color: #2C2A29; }
+                    h1 { font-size: 20px; margin: 0 0 8px; }
+                    .meta { font-size: 12px; color: #666; margin-bottom: 16px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+                    th, td { border: 1px solid #DDD6C7; padding: 8px 10px; }
+                    th { background: #F5F1EA; text-align: left; }
+                    .total { margin-top: 14px; font-size: 14px; font-weight: 700; text-align: right; }
+                </style>
+            </head>
+            <body>
+                <h1>睿立集團｜支出報表</h1>
+                <div class="meta">篩選：${escExp(currentBranchFilter)}｜筆數：${list.length} 筆｜匯出時間：${escExp(new Date().toLocaleString('zh-TW'))}</div>
+                <table>
+                    <thead>
+                        <tr><th>日期</th><th>據點</th><th>類別</th><th>項目</th><th>金額</th><th>經手人</th><th>狀態</th></tr>
+                    </thead>
+                    <tbody>${rowsHtml || '<tr><td colspan="7" style="text-align:center;">無資料</td></tr>'}</tbody>
+                </table>
+                <div class="total">合計：${escExp(formatMoney(total))}</div>
+                <script>
+                    window.onload = function () {
+                        window.print();
+                        window.onafterprint = function () { window.close(); };
+                    };
+                </script>
+            </body>
+            </html>
+        `);
+        printWin.document.close();
+    };
+
+    function getFilteredExpenses() {
+        const list = loadExpenses();
+        const kw = (document.getElementById('exp-search')?.value || '').trim().toLowerCase();
+        return list.filter(x => {
+            const matchBranch = currentBranchFilter === 'ALL' || x.branch === currentBranchFilter;
+            const matchKw = !kw ||
+                String(x.title || '').toLowerCase().includes(kw) ||
+                String(x.category || '').toLowerCase().includes(kw) ||
+                String(x.payer || '').toLowerCase().includes(kw);
+            return matchBranch && matchKw;
         });
-        memberTotals[m] = sum;
-        grandTotal += sum;
-    });
-
-    const sortedCategories = Object.entries(categoryStats).sort((a, b) => b[1].amount - a[1].amount);
-    const currentList = data[currentExpenseMember] || [];
-    const printTime = new Date().toLocaleString('zh-TW');
-
-    const printWin = window.open('', '_blank', 'width=960,height=720');
-    if (!printWin) {
-        alert('瀏覽器阻擋了彈出視窗，請允許彈出視窗後再試一次。');
-        return;
     }
 
-    printWin.document.write(`
-        <!DOCTYPE html>
-        <html lang="zh-Hant">
-        <head>
-            <meta charset="UTF-8">
-            <title>睿立集團｜${currentExpenseYear} 年度自填支出報表</title>
-            <style>
-                @page { size: A4; margin: 14mm; }
-                body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #2C2A29; margin: 0; font-size: 12px; line-height: 1.5; }
-                .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #C59B63; padding-bottom: 10px; margin-bottom: 16px; }
-                .header h1 { margin: 0; font-size: 20px; color: #242321; }
-                .header .meta { font-size: 11px; color: #6b6661; text-align: right; }
-                .section-title { font-size: 13px; font-weight: 700; color: #242321; margin: 18px 0 8px; padding-left: 8px; border-left: 3px solid #C59B63; }
-                .summary-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
-                .summary-card { border: 1px solid #E5E2DC; border-radius: 8px; padding: 8px 10px; background: #FAFAF8; }
-                .summary-card.total { background: #242321; color: #fff; border-color: #242321; }
-                .summary-card .label { font-size: 10px; color: #6b6661; }
-                .summary-card.total .label { color: #d6d3d1; }
-                .summary-card .val { font-size: 12px; font-weight: 700; margin-top: 2px; font-family: monospace; }
-                .summary-card.total .val { color: #E5C18A; }
-                table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; }
-                th, td { border: 1px solid #E5E2DC; padding: 6px 8px; text-align: left; }
-                th { background: #F5F4F0; font-weight: 700; color: #44403c; }
-                .text-right { text-align: right; font-family: monospace; }
-                .text-center { text-align: center; }
-                .checked-row { color: #a8a29e; text-decoration: line-through; }
-                @media print { .no-print { display: none; } }
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <div>
-                    <h1>睿立集團｜${currentExpenseYear} 年度自填支出報表</h1>
-                    <div style="font-size:11px; color:#6b6661; margin-top:2px;">目前檢視明細成員：${escapeHtml(currentExpenseMember)}</div>
-                </div>
-                <div class="meta">
-                    匯出時間：${printTime}<br>
-                    總筆數：${totalItemsCount} 筆
-                </div>
-            </div>
+    window.renderExpensesModule = function () {
+        const vc = document.getElementById('view-content');
+        if (!vc) return;
+        vc.classList.remove('tools-mode');
 
-            <div class="section-title">一、個人與全體支出總覽</div>
-            <div class="summary-grid">
-                ${EXPENSE_MEMBERS.map(m => `
-                    <div class="summary-card">
-                        <div class="label">${escapeHtml(m)}</div>
-                        <div class="val">NT$ ${memberTotals[m].toLocaleString()}</div>
+        const all = loadExpenses();
+        const filtered = getFilteredExpenses();
+        const totalAll = all.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const totalFiltered = filtered.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const pendingCount = all.filter(x => x.status === '待對帳').length;
+
+        vc.innerHTML = `
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4">
+                        <div class="text-[11px] text-stone-500 font-bold">累計支出總額</div>
+                        <div class="text-lg font-bold text-[#2C2A29] mt-1 font-mono">${escExp(formatMoney(totalAll))}</div>
                     </div>
-                `).join('')}
-                <div class="summary-card total">
-                    <div class="label">全體總支出</div>
-                    <div class="val">NT$ ${grandTotal.toLocaleString()}</div>
-                </div>
-            </div>
-
-            <div class="section-title">二、全體支出項目佔比分析</div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>項目分類</th>
-                        <th class="text-center" style="width:90px;">筆數</th>
-                        <th class="text-right" style="width:140px;">金額 (NT$)</th>
-                        <th class="text-right" style="width:90px;">佔比</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${sortedCategories.length === 0 ? `
-                        <tr><td colspan="4" class="text-center" style="color:#a8a29e;">當年度尚無支出紀錄</td></tr>
-                    ` : sortedCategories.map(([cat, stat]) => {
-                        const amtPct = grandTotal > 0 ? ((stat.amount / grandTotal) * 100).toFixed(1) : '0.0';
-                        return `
-                            <tr>
-                                <td>${escapeHtml(cat)}</td>
-                                <td class="text-center">${stat.count} 筆</td>
-                                <td class="text-right">NT$ ${stat.amount.toLocaleString()}</td>
-                                <td class="text-right">${amtPct}%</td>
-                            </tr>
-                        `;
-                    }).join('')}
-                </tbody>
-            </table>
-
-            <div class="section-title">三、${escapeHtml(currentExpenseMember)} ${currentExpenseYear} 年支出明細</div>
-            <table>
-                <thead>
-                    <tr>
-                        <th class="text-center" style="width:55px;">對帳</th>
-                        <th style="width:95px;">日期</th>
-                        <th style="width:90px;">項目分類</th>
-                        <th class="text-right" style="width:110px;">金額</th>
-                        <th>秘書備註說明</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${currentList.length === 0 ? `
-                        <tr><td colspan="5" class="text-center" style="color:#a8a29e;">尚無支出紀錄</td></tr>
-                    ` : currentList.map(item => `
-                        <tr class="${item.checked ? 'checked-row' : ''}">
-                            <td class="text-center">${item.checked ? '✓' : ''}</td>
-                            <td>${escapeHtml(item.date)}</td>
-                            <td>${escapeHtml(item.category)}</td>
-                            <td class="text-right">NT$ ${Number(item.amount).toLocaleString()}</td>
-                            <td>${escapeHtml(item.note) || '-'}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-
-            <script>
-                window.onload = function() {
-                    window.focus();
-                    window.print();
-                };
-            <\/script>
-        </body>
-        </html>
-    `);
-    printWin.document.close();
-}
-
-// 主渲染函式
-function renderExpensesModule() {
-    const container = document.getElementById('view-content');
-    if (!container) return;
-
-    container.classList.add('tools-mode');
-
-    const pageTitle = document.getElementById('page-title');
-    if (pageTitle) pageTitle.innerText = '自填支出管理與分析';
-
-    const years = getExpenseYears();
-    if (!years.includes(Number(currentExpenseYear))) {
-        currentExpenseYear = years[0];
-    }
-
-    const data = getExpenseData(currentExpenseYear);
-
-    // 計算個人總額與全體總額
-    const memberTotals = {};
-    let grandTotal = 0;
-    let totalItemsCount = 0;
-    const categoryStats = {};
-
-    EXPENSE_MEMBERS.forEach(m => {
-        const list = data[m] || [];
-        let sum = 0;
-        list.forEach(item => {
-            const amt = Number(item.amount) || 0;
-            sum += amt;
-            const cat = item.category || '其他費用';
-            if (!categoryStats[cat]) categoryStats[cat] = { count: 0, amount: 0 };
-            categoryStats[cat].count += 1;
-            categoryStats[cat].amount += amt;
-            totalItemsCount += 1;
-        });
-        memberTotals[m] = sum;
-        grandTotal += sum;
-    });
-
-    const currentList = data[currentExpenseMember] || [];
-    const checkedCount = currentList.filter(i => i.checked).length;
-
-    // 依金額高到低排序分類統計
-    const sortedCategories = Object.entries(categoryStats).sort((a, b) => b[1].amount - a[1].amount);
-
-    // 決定日期預設值：若選的是今年就帶今天，否則帶該年度 01-01
-    const todayStr = new Date().toISOString().split('T')[0];
-    const defaultDate = Number(currentExpenseYear) === new Date().getFullYear()
-        ? todayStr
-        : `${currentExpenseYear}-01-01`;
-
-    container.innerHTML = `
-        <div class="space-y-5 max-w-7xl mx-auto pb-12 w-full">
-
-            <!-- 1. 頂部標題與年度切換列 -->
-            <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between sm:items-center gap-4 shadow-sm">
-                <div class="flex items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg shrink-0">
-                        <i class="fa-solid fa-receipt"></i>
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4">
+                        <div class="text-[11px] text-stone-500 font-bold">目前篩選合計（${filtered.length} 筆）</div>
+                        <div class="text-lg font-bold text-[#B38952] mt-1 font-mono">${escExp(formatMoney(totalFiltered))}</div>
                     </div>
-                    <div>
-                        <h2 class="text-[15px] font-bold text-[#2C2A29] m-0">自填支出管理</h2>
-                        <p class="text-xs text-stone-400 m-0 mt-0.5">支援年度獨立存檔、個人明細對帳與全體項目分析</p>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-                    <label for="expense-year-select" class="text-xs font-bold text-stone-500 whitespace-nowrap">年度檔案</label>
-                    <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer">
-                        ${years.map(y => `<option value="${y}" ${Number(currentExpenseYear) === y ? 'selected' : ''}>${y} 年度</option>`).join('')}
-                    </select>
-                    <button type="button" onclick="addExpenseYear()" class="px-3 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] text-[#2C2A29] rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
-                        <i class="fa-solid fa-plus text-[#C59B63] mr-1"></i>新增年度
-                    </button>
-                    <button type="button" onclick="deleteExpenseYear()" class="px-3 py-2 bg-white hover:bg-rose-50 border border-[#E5E2DC] hover:border-rose-300 text-stone-600 hover:text-rose-600 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer" title="刪除目前選取的年度">
-                        <i class="fa-solid fa-trash-can mr-1"></i>刪除年度
-                    </button>
-                    <button type="button" onclick="exportExpensesPdf()" class="px-3.5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap cursor-pointer">
-                        <i class="fa-solid fa-file-pdf mr-1"></i>匯出 PDF
-                    </button>
-                </div>
-            </div>
-
-            <!-- 2. 新增表單與明細列表 -->
-            <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-5 shadow-sm">
-                <!-- 頁籤列 -->
-                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 pb-3.5 border-b border-stone-100">
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <span class="px-2.5 py-1 bg-[#C59B63] text-white rounded-lg text-xs font-bold">${currentExpenseMember}</span>
-                        <h3 class="text-sm font-bold text-[#2C2A29] m-0">${currentExpenseYear} 年支出明細</h3>
-                        <span class="text-[11px] text-stone-400 font-mono">已對帳 ${checkedCount} / ${currentList.length} 筆</span>
-                    </div>
-
-                    <div class="w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-                        <div class="flex items-center gap-1 bg-[#F5F4F0] p-1 rounded-xl w-max">
-                            ${EXPENSE_MEMBERS.map(m => `
-                                <button type="button" onclick="switchExpenseMember('${m}')" class="px-3 py-1.5 text-xs font-bold rounded-lg transition whitespace-nowrap cursor-pointer border-0 ${currentExpenseMember === m ? 'bg-white text-[#2C2A29] shadow-sm' : 'bg-transparent text-stone-500 hover:text-[#2C2A29]'}">
-                                    ${m}
-                                </button>
-                            `).join('')}
-                        </div>
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4">
+                        <div class="text-[11px] text-stone-500 font-bold">待對帳筆數</div>
+                        <div class="text-lg font-bold text-rose-600 mt-1 font-mono">${pendingCount} 筆</div>
                     </div>
                 </div>
 
-                <!-- 新增表單 -->
-                <form onsubmit="addExpenseItem(event)" class="bg-[#FAFAF8] border border-[#E5E2DC] rounded-2xl p-4 space-y-3">
-                    <div class="text-xs font-bold text-[#2C2A29] flex items-center gap-1.5">
-                        <i class="fa-solid fa-plus-circle text-[#C59B63]"></i>
-                        <span>新增 ${currentExpenseMember} 支出紀錄</span>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 border-b border-[#E5E2DC]">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        ${['ALL', 'HQ', 'RENWU'].map(b => {
+                            const label = b === 'ALL' ? '全部據點' : (b === 'HQ' ? '高雄總公司' : '仁武直營店');
+                            const active = currentBranchFilter === b;
+                            return `<button type="button" data-exp-branch="${b}" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border ${active ? 'bg-[#242321] text-white border-[#242321]' : 'bg-white text-stone-600 border-[#E5E2DC] hover:border-[#C59B63]'}">${label}</button>`;
+                        }).join('')}
                     </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                        <div class="lg:col-span-2">
-                            <label class="block text-[11px] font-bold text-stone-500 mb-1">日期</label>
-                            <input type="date" id="exp-input-date" value="${defaultDate}" required class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
-                        </div>
-
-                        <div class="lg:col-span-2">
-                            <label class="block text-[11px] font-bold text-stone-500 mb-1">項目分類</label>
-                            <select id="exp-input-category" required class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
-                                ${EXPENSE_CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
-                            </select>
-                        </div>
-
-                        <div class="lg:col-span-2">
-                            <label class="block text-[11px] font-bold text-stone-500 mb-1">金額 (NT$)</label>
-                            <input type="number" id="exp-input-amount" min="1" placeholder="1500" required class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
-                        </div>
-
-                        <div class="lg:col-span-6">
-                            <label class="block text-[11px] font-bold text-stone-500 mb-1">秘書備註說明</label>
-                            <div class="flex items-center gap-2">
-                                <input type="text" id="exp-input-note" placeholder="例：是否有發票、案場名稱..." class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
-                                <button type="submit" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap cursor-pointer shrink-0">
-                                    <i class="fa-solid fa-plus mr-1"></i>新增
-                                </button>
-                            </div>
-                        </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <input id="exp-search" placeholder="搜尋項目／類別／經手人..." class="px-3 py-1.5 border border-[#E5E2DC] rounded-xl text-xs bg-white focus:outline-none focus:border-[#C59B63]">
+                        <button type="button" onclick="window.exportExpensesCsv()" class="px-3 py-1.5 bg-white hover:bg-stone-50 border border-[#E5E2DC] text-stone-700 rounded-xl text-xs font-bold cursor-pointer">匯出 CSV</button>
+                        <button type="button" onclick="window.exportExpensesPdf()" class="px-3 py-1.5 bg-white hover:bg-stone-50 border border-[#E5E2DC] text-stone-700 rounded-xl text-xs font-bold cursor-pointer">匯出 PDF</button>
+                        <button type="button" onclick="window.openExpenseModal()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">+ 新增支出</button>
                     </div>
-                </form>
+                </div>
 
-                <!-- 明細表格 -->
-                <div class="w-full overflow-x-auto border border-[#E5E2DC] rounded-xl">
-                    <table class="w-full text-left text-xs border-collapse min-w-[560px]">
+                <div class="bg-white border border-[#E5E2DC] rounded-xl overflow-x-auto">
+                    <table class="w-full text-xs border-collapse">
                         <thead>
-                            <tr class="bg-[#F5F4F0] text-stone-500 border-b border-[#E5E2DC]">
-                                <th class="p-3 font-bold w-14 text-center whitespace-nowrap">對帳</th>
-                                <th class="p-3 font-bold w-28 whitespace-nowrap">日期</th>
-                                <th class="p-3 font-bold w-28 whitespace-nowrap">項目分類</th>
-                                <th class="p-3 font-bold w-32 text-right whitespace-nowrap">金額</th>
-                                <th class="p-3 font-bold whitespace-nowrap">秘書備註說明</th>
-                                <th class="p-3 font-bold w-16 text-center whitespace-nowrap">操作</th>
+                            <tr class="bg-[#F5F1EA] text-stone-700 border-b border-[#E5E2DC]">
+                                <th class="p-3 text-left">日期</th>
+                                <th class="p-3 text-left">據點</th>
+                                <th class="p-3 text-left">類別</th>
+                                <th class="p-3 text-left">項目</th>
+                                <th class="p-3 text-right">金額</th>
+                                <th class="p-3 text-left">經手人</th>
+                                <th class="p-3 text-left">狀態</th>
+                                <th class="p-3 text-right">操作</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-stone-100 bg-white">
-                            ${currentList.length === 0 ? `
-                                <tr>
-                                    <td colspan="6" class="py-10 text-center text-stone-400">
-                                        <i class="fa-regular fa-folder-open text-xl mb-2 block text-stone-300"></i>
-                                        目前 ${currentExpenseMember} 在 ${currentExpenseYear} 年尚無支出紀錄
-                                    </td>
-                                </tr>
-                            ` : currentList.map((item, idx) => `
-                                <tr class="transition ${item.checked ? 'bg-[#FAF8F4]' : 'hover:bg-stone-50'}">
-                                    <td class="p-3 text-center whitespace-nowrap">
-                                        <input type="checkbox" onchange="toggleExpenseCheck(${idx})" ${item.checked ? 'checked' : ''} class="w-4 h-4 rounded accent-[#C59B63] cursor-pointer">
-                                    </td>
-                                    <td class="p-3 font-mono whitespace-nowrap ${item.checked ? 'line-through text-stone-400' : 'text-stone-700'}">${escapeHtml(item.date)}</td>
+                        <tbody id="exp-table-body">
+                            ${filtered.length ? filtered.map(x => `
+                                <tr class="border-b border-stone-100 hover:bg-[#FAFAF8]">
+                                    <td class="p-3 font-mono whitespace-nowrap">${escExp(x.date)}</td>
+                                    <td class="p-3 whitespace-nowrap">${escExp(x.branch === 'RENWU' ? '仁武直營店' : '高雄總公司')}</td>
+                                    <td class="p-3 whitespace-nowrap">${escExp(x.category)}</td>
+                                    <td class="p-3 font-bold text-[#2C2A29]">${escExp(x.title)}</td>
+                                    <td class="p-3 text-right font-mono font-bold whitespace-nowrap">${escExp(formatMoney(x.amount))}</td>
+                                    <td class="p-3 whitespace-nowrap">${escExp(x.payer || '-')}</td>
                                     <td class="p-3 whitespace-nowrap">
-                                        <span class="px-2.5 py-1 rounded-md text-[11px] font-bold border ${getCategoryBadgeClass(item.category)} inline-block">${escapeHtml(item.category)}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${x.status === '已對帳' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escExp(x.status || '待對帳')}</span>
                                     </td>
-                                    <td class="p-3 font-mono font-bold text-right whitespace-nowrap ${item.checked ? 'text-stone-400' : 'text-emerald-700'}">NT$ ${Number(item.amount).toLocaleString()}</td>
-                                    <td class="p-3 ${item.checked ? 'text-stone-400' : 'text-stone-600'}">${escapeHtml(item.note) || '-'}</td>
-                                    <td class="p-3 text-center whitespace-nowrap">
-                                        <button type="button" onclick="deleteExpenseItem(${idx})" class="bg-transparent border-0 text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer transition" title="刪除">
-                                            <i class="fa-solid fa-trash-can"></i>
-                                        </button>
+                                    <td class="p-3 text-right whitespace-nowrap space-x-1">
+                                        <button type="button" data-exp-edit="${escExp(x.id)}" class="px-2.5 py-1 border border-[#E5E2DC] rounded-lg bg-white hover:bg-stone-100 text-stone-700 font-bold cursor-pointer">編輯</button>
+                                        <button type="button" data-exp-del="${escExp(x.id)}" class="px-2.5 py-1 border-0 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold cursor-pointer">刪除</button>
                                     </td>
                                 </tr>
-                            `).join('')}
+                            `).join('') : `<tr><td colspan="8" class="p-10 text-center text-stone-400">尚無符合條件的支出紀錄</td></tr>`}
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- 3. 個人與全體支出總覽（放在全體支出項目佔比正上方） -->
-            <div>
-                <div class="flex items-center gap-2 mb-2.5 px-1">
-                    <i class="fa-solid fa-chart-pie text-[#C59B63] text-xs"></i>
-                    <h3 class="text-xs font-bold tracking-wider text-stone-500 m-0">${currentExpenseYear} 年度個人與全體支出總覽</h3>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                    ${EXPENSE_MEMBERS.map(m => {
-                        const isActive = currentExpenseMember === m;
-                        return `
-                            <div onclick="switchExpenseMember('${m}')" class="rounded-2xl p-3.5 border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${isActive ? 'bg-[#FAF3E6] border-[#C59B63] shadow-sm' : 'bg-white border-[#E5E2DC] hover:border-stone-300'}">
-                                <div class="flex items-center justify-between text-xs mb-1.5">
-                                    <span class="font-bold ${isActive ? 'text-[#A67C42]' : 'text-stone-600'}">${m}</span>
-                                    <i class="fa-solid fa-user text-[10px] ${isActive ? 'text-[#C59B63]' : 'text-stone-300'}"></i>
-                                </div>
-                                <div class="text-sm sm:text-[15px] font-bold font-mono text-[#2C2A29]">
-                                    NT$ ${memberTotals[m].toLocaleString()}
-                                </div>
+            <div id="expenseModal" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
+                <div class="bg-[#F8F7F4] border border-[#E5E2DC] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl">
+                    <div class="px-5 py-3.5 bg-[#242321] text-white flex items-center justify-between">
+                        <h3 class="text-sm font-bold m-0">新增／編輯 支出紀錄</h3>
+                        <button type="button" onclick="window.closeExpenseModal()" class="text-stone-400 hover:text-white bg-transparent border-0 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="p-5 space-y-3 text-xs">
+                        <input type="hidden" id="exp-id">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block font-bold text-stone-600 mb-1">日期</label>
+                                <input type="date" id="exp-date" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white font-mono">
                             </div>
-                        `;
-                    }).join('')}
-
-                    <div class="rounded-2xl p-3.5 border bg-[#242321] border-[#242321] text-white shadow-sm">
-                        <div class="flex items-center justify-between text-xs text-stone-400 mb-1.5">
-                            <span class="font-bold">全體總支出</span>
-                            <i class="fa-solid fa-wallet text-[10px] text-[#C59B63]"></i>
+                            <div>
+                                <label class="block font-bold text-stone-600 mb-1">據點</label>
+                                <select id="exp-branch" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
+                                    <option value="HQ">高雄總公司</option>
+                                    <option value="RENWU">仁武直營店</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-stone-600 mb-1">狀態</label>
+                                <select id="exp-status" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
+                                    <option value="待對帳">待對帳</option>
+                                    <option value="已對帳">已對帳</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="text-sm sm:text-[15px] font-bold font-mono text-[#E5C18A]">
-                            NT$ ${grandTotal.toLocaleString()}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-stone-600 mb-1">類別</label>
+                                <input type="text" id="exp-category" placeholder="例：行政雜支、規費、差旅" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-stone-600 mb-1">金額 (TWD) *</label>
+                                <input type="number" id="exp-amount" min="0" step="1" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white font-mono">
+                            </div>
                         </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-stone-600 mb-1">項目名稱 *</label>
+                                <input type="text" id="exp-title" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-stone-600 mb-1">經手人</label>
+                                <input type="text" id="exp-payer" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-stone-600 mb-1">備註</label>
+                            <textarea id="exp-note" rows="2" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white resize-y"></textarea>
+                        </div>
+                    </div>
+                    <div class="px-5 py-3 bg-white border-t border-[#E5E2DC] flex justify-end gap-2">
+                        <button type="button" onclick="window.closeExpenseModal()" class="px-4 py-2 border border-stone-200 rounded-xl text-xs font-bold text-stone-700 bg-white cursor-pointer">取消</button>
+                        <button type="button" onclick="window.saveExpenseItem()" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">儲存</button>
                     </div>
                 </div>
             </div>
+        `;
 
-            <!-- 4. 全體項目佔比分析 -->
-            <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
-                <div class="flex items-center justify-between pb-3 border-b border-stone-100">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-chart-bar text-sky-600"></i>
-                        <h3 class="text-sm font-bold text-[#2C2A29] m-0">${currentExpenseYear} 年度全體支出項目佔比</h3>
-                    </div>
-                    <span class="text-xs text-stone-400 font-mono">總筆數：${totalItemsCount} 筆</span>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    ${sortedCategories.length === 0 ? `
-                        <div class="col-span-full text-center py-6 text-stone-400 text-xs">當年度尚無支出紀錄可供分析</div>
-                    ` : sortedCategories.map(([cat, stat]) => {
-                        const countPct = totalItemsCount > 0 ? ((stat.count / totalItemsCount) * 100).toFixed(1) : '0.0';
-                        const amtPct = grandTotal > 0 ? ((stat.amount / grandTotal) * 100).toFixed(1) : '0.0';
-                        return `
-                            <div class="p-3.5 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC] space-y-2">
-                                <div class="flex justify-between items-center text-xs gap-2">
-                                    <span class="px-2 py-0.5 rounded-md font-bold border ${getCategoryBadgeClass(cat)}">${escapeHtml(cat)}</span>
-                                    <span class="font-mono text-[#2C2A29] font-bold">NT$ ${stat.amount.toLocaleString()}</span>
-                                </div>
-                                <div class="w-full bg-stone-200/80 h-2 rounded-full overflow-hidden">
-                                    <div class="bg-[#C59B63] h-full rounded-full transition-all duration-500" style="width: ${amtPct}%"></div>
-                                </div>
-                                <div class="flex justify-between text-[11px] text-stone-400 font-mono">
-                                    <span>${stat.count} 筆（${countPct}%）</span>
-                                    <span class="font-bold text-[#A67C42]">${amtPct}%</span>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-
-        </div>
-    `;
-}
-
-// 切換年度
-function switchExpenseYear(year) {
-    currentExpenseYear = Number(year);
-    renderExpensesModule();
-}
-
-// 切換成員
-function switchExpenseMember(member) {
-    currentExpenseMember = member;
-    renderExpensesModule();
-}
-
-// 新增單筆支出
-function addExpenseItem(event) {
-    event.preventDefault();
-
-    const date = document.getElementById('exp-input-date').value;
-    const category = document.getElementById('exp-input-category').value;
-    const amount = Number(document.getElementById('exp-input-amount').value);
-    const note = document.getElementById('exp-input-note').value.trim();
-
-    if (!date || !amount || amount <= 0) return;
-
-    const data = getExpenseData(currentExpenseYear);
-    data[currentExpenseMember].unshift({
-        id: Date.now(),
-        date,
-        category,
-        amount,
-        note,
-        checked: false
-    });
-
-    saveExpenseData(currentExpenseYear, data);
-    renderExpensesModule();
-}
-
-// 切換對帳勾選狀態
-function toggleExpenseCheck(index) {
-    const data = getExpenseData(currentExpenseYear);
-    if (data[currentExpenseMember] && data[currentExpenseMember][index]) {
-        data[currentExpenseMember][index].checked = !data[currentExpenseMember][index].checked;
-        saveExpenseData(currentExpenseYear, data);
-        renderExpensesModule();
-    }
-}
-
-// 刪除單筆支出
-function deleteExpenseItem(index) {
-    if (!confirm('確定要刪除此筆支出紀錄嗎？')) return;
-
-    const data = getExpenseData(currentExpenseYear);
-    if (data[currentExpenseMember]) {
-        data[currentExpenseMember].splice(index, 1);
-        saveExpenseData(currentExpenseYear, data);
-        renderExpensesModule();
-    }
-}
-
-// 掛載至全域 window
-window.renderExpensesModule = renderExpensesModule;
-window.switchExpenseYear = switchExpenseYear;
-window.switchExpenseMember = switchExpenseMember;
-window.addExpenseYear = addExpenseYear;
-window.deleteExpenseYear = deleteExpenseYear;
-window.exportExpensesPdf = exportExpensesPdf;
-window.addExpenseItem = addExpenseItem;
-window.toggleExpenseCheck = toggleExpenseCheck;
-window.deleteExpenseItem = deleteExpenseItem;
+        if (!vc.dataset.expBound) {
+            vc.dataset.expBound = '1';
+            vc.addEventListener('input', (e) => {
+                if (e.target?.id === 'exp-search') {
+                    const currentSearch = e.target.value;
+                    window.renderExpensesModule();
+                    const nextInput = document.getElementById('exp-search');
+                    if (nextInput) {
+                        nextInput.focus();
+                        nextInput.setSelectionRange(currentSearch.length, currentSearch.length);
+                    }
+                }
+            });
+            vc.addEventListener('click', (e) => {
+                const branchBtn = e.target.closest('[data-exp-branch]');
+                if (branchBtn) return window.setExpenseBranchFilter(branchBtn.dataset.expBranch);
+                const editBtn = e.target.closest('[data-exp-edit]');
+                if (editBtn) return window.openExpenseModal(editBtn.dataset.expEdit);
+                const delBtn = e.target.closest('[data-exp-del]');
+                if (delBtn) return window.deleteExpenseItem(delBtn.dataset.expDel);
+            });
+        }
+    };
+})();
