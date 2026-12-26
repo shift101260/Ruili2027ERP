@@ -1,0 +1,15 @@
+/**
+ * 睿立集團系統｜全域變數與色號定義 (variables.css)
+ * 統一管理所有溫潤極簡風之視覺色彩（香檳金版）
+ */
+:root {
+    --ruili-bg: #F5F4F0;          /* 主背景色：頁面暖白底色 */
+    --ruili-card-bg: #FAF9F6;     /* 卡片底色 */
+    --ruili-brand: #C59B63;       /* 主品牌色：睿立主金色 */
+    --ruili-brand-hover: #B38952; /* 懸停深金 */
+    --ruili-sidebar: #242321;     /* 側邊欄底色：深炭黑 */
+    --ruili-dark: #2C2A29;        /* 標題列深黑 / 深色文字 */
+    --ruili-border: #E8E5DF;      /* 柔和邊框色 */
+    --ruili-matcha: #E9EDC9;      /* 輔助標籤色：柔和抹茶綠 */
+    --ruili-pink: #EED7C5;        /* 輔助強調色：柔杏粉棕 */
+}
