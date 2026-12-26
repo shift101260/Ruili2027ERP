@@ -1,0 +1,381 @@
+// ==========================================
+// 睿立集團 ERP - 自填支出模組 (js/expenses.js)
+// ==========================================
+
+const EXPENSE_CATEGORIES = [
+    { name: '規費', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+    { name: '稅金', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+    { name: '交際費', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+    { name: '差旅費', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
+    { name: '郵電費', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+    { name: '廣告費', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
+    { name: '交通補貼', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    { name: '文具用品', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+    { name: '其他費用', badge: 'bg-stone-100 text-stone-700 border-stone-200' }
+];
+
+const EXPENSE_MEMBERS = ['楊裕憲', '陳宥騰', '鄭家承', '樊靖畇', '楊淯淳'];
+
+let currentExpenseYear = new Date().getFullYear();
+let currentExpenseMember = '楊裕憲';
+
+// 取得動態年度清單（去年～後年）
+function getExpenseYears() {
+    const nowYear = new Date().getFullYear();
+    const years = [nowYear + 1, nowYear, nowYear - 1, nowYear - 2];
+    if (!years.includes(Number(currentExpenseYear))) {
+        years.push(Number(currentExpenseYear));
+        years.sort((a, b) => b - a);
+    }
+    return years;
+}
+
+// 取得分類標籤樣式
+function getCategoryBadgeClass(catName) {
+    const found = EXPENSE_CATEGORIES.find(c => c.name === catName);
+    return found ? found.badge : 'bg-stone-100 text-stone-700 border-stone-200';
+}
+
+// HTML 安全跳脫（避免備註輸入特殊符號導致表格跑版）
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// 讀取該年度資料
+function getExpenseData(year) {
+    const storageKey = `ruili_expenses_${year}`;
+    const rawData = localStorage.getItem(storageKey);
+    if (!rawData) {
+        const defaultData = {};
+        EXPENSE_MEMBERS.forEach(m => { defaultData[m] = []; });
+        localStorage.setItem(storageKey, JSON.stringify(defaultData));
+        return defaultData;
+    }
+    const parsed = JSON.parse(rawData);
+    EXPENSE_MEMBERS.forEach(m => {
+        if (!Array.isArray(parsed[m])) parsed[m] = [];
+    });
+    return parsed;
+}
+
+// 儲存該年度資料
+function saveExpenseData(year, data) {
+    localStorage.setItem(`ruili_expenses_${year}`, JSON.stringify(data));
+}
+
+// 主渲染函式
+function renderExpensesModule() {
+    const container = document.getElementById('view-content');
+    if (!container) return;
+
+    container.classList.add('tools-mode');
+
+    const pageTitle = document.getElementById('page-title');
+    if (pageTitle) pageTitle.innerText = '自填支出管理與分析';
+
+    const data = getExpenseData(currentExpenseYear);
+    const years = getExpenseYears();
+
+    // 計算個人總額與全體總額
+    const memberTotals = {};
+    let grandTotal = 0;
+    let totalItemsCount = 0;
+    const categoryStats = {};
+
+    EXPENSE_MEMBERS.forEach(m => {
+        const list = data[m] || [];
+        let sum = 0;
+        list.forEach(item => {
+            const amt = Number(item.amount) || 0;
+            sum += amt;
+            const cat = item.category || '其他費用';
+            if (!categoryStats[cat]) categoryStats[cat] = { count: 0, amount: 0 };
+            categoryStats[cat].count += 1;
+            categoryStats[cat].amount += amt;
+            totalItemsCount += 1;
+        });
+        memberTotals[m] = sum;
+        grandTotal += sum;
+    });
+
+    const currentList = data[currentExpenseMember] || [];
+    const checkedCount = currentList.filter(i => i.checked).length;
+
+    // 依金額高到低排序分類統計
+    const sortedCategories = Object.entries(categoryStats).sort((a, b) => b[1].amount - a[1].amount);
+
+    // 決定日期預設值：若選的是今年就帶今天，否則帶該年度 01-01
+    const todayStr = new Date().toISOString().split('T')[0];
+    const defaultDate = Number(currentExpenseYear) === new Date().getFullYear()
+        ? todayStr
+        : `${currentExpenseYear}-01-01`;
+
+    container.innerHTML = `
+        <div class="space-y-5 max-w-7xl mx-auto pb-12 w-full">
+
+            <!-- 1. 頂部標題與年度切換列 -->
+            <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between sm:items-center gap-4 shadow-sm">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-[15px] font-bold text-[#2C2A29] m-0">自填支出管理</h2>
+                        <p class="text-xs text-stone-400 m-0 mt-0.5">支援年度獨立存檔、個人明細對帳與全體項目分析</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-auto">
+                    <label for="expense-year-select" class="text-xs font-bold text-stone-500 whitespace-nowrap">年度檔案</label>
+                    <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer">
+                        ${years.map(y => `<option value="${y}" ${Number(currentExpenseYear) === y ? 'selected' : ''}>${y} 年度</option>`).join('')}
+                    </select>
+                </div>
+            </div>
+
+            <!-- 2. 個人零用金總額統計卡片 -->
+            <div>
+                <div class="flex items-center gap-2 mb-2.5 px-1">
+                    <i class="fa-solid fa-chart-pie text-[#C59B63] text-xs"></i>
+                    <h3 class="text-xs font-bold tracking-wider text-stone-500 m-0">${currentExpenseYear} 年度個人與全體支出總覽</h3>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    ${EXPENSE_MEMBERS.map(m => {
+                        const isActive = currentExpenseMember === m;
+                        return `
+                            <div onclick="switchExpenseMember('${m}')" class="rounded-2xl p-3.5 border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${isActive ? 'bg-[#FAF3E6] border-[#C59B63] shadow-sm' : 'bg-white border-[#E5E2DC] hover:border-stone-300'}">
+                                <div class="flex items-center justify-between text-xs mb-1.5">
+                                    <span class="font-bold ${isActive ? 'text-[#A67C42]' : 'text-stone-600'}">${m}</span>
+                                    <i class="fa-solid fa-user text-[10px] ${isActive ? 'text-[#C59B63]' : 'text-stone-300'}"></i>
+                                </div>
+                                <div class="text-sm sm:text-[15px] font-bold font-mono text-[#2C2A29]">
+                                    NT$ ${memberTotals[m].toLocaleString()}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+
+                    <div class="rounded-2xl p-3.5 border bg-[#242321] border-[#242321] text-white shadow-sm">
+                        <div class="flex items-center justify-between text-xs text-stone-400 mb-1.5">
+                            <span class="font-bold">全體總支出</span>
+                            <i class="fa-solid fa-wallet text-[10px] text-[#C59B63]"></i>
+                        </div>
+                        <div class="text-sm sm:text-[15px] font-bold font-mono text-[#E5C18A]">
+                            NT$ ${grandTotal.toLocaleString()}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 新增表單與明細列表 -->
+            <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-5 shadow-sm">
+                <!-- 頁籤列 -->
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 pb-3.5 border-b border-stone-100">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <span class="px-2.5 py-1 bg-[#C59B63] text-white rounded-lg text-xs font-bold">${currentExpenseMember}</span>
+                        <h3 class="text-sm font-bold text-[#2C2A29] m-0">${currentExpenseYear} 年支出明細</h3>
+                        <span class="text-[11px] text-stone-400 font-mono">已對帳 ${checkedCount} / ${currentList.length} 筆</span>
+                    </div>
+
+                    <div class="w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+                        <div class="flex items-center gap-1 bg-[#F5F4F0] p-1 rounded-xl w-max">
+                            ${EXPENSE_MEMBERS.map(m => `
+                                <button type="button" onclick="switchExpenseMember('${m}')" class="px-3 py-1.5 text-xs font-bold rounded-lg transition whitespace-nowrap cursor-pointer border-0 ${currentExpenseMember === m ? 'bg-white text-[#2C2A29] shadow-sm' : 'bg-transparent text-stone-500 hover:text-[#2C2A29]'}">
+                                    ${m}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 新增表單 -->
+                <form onsubmit="addExpenseItem(event)" class="bg-[#FAFAF8] border border-[#E5E2DC] rounded-2xl p-4 space-y-3">
+                    <div class="text-xs font-bold text-[#2C2A29] flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus-circle text-[#C59B63]"></i>
+                        <span>新增 ${currentExpenseMember} 支出紀錄</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                        <div class="lg:col-span-2">
+                            <label class="block text-[11px] font-bold text-stone-500 mb-1">日期</label>
+                            <input type="date" id="exp-input-date" value="${defaultDate}" required class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="block text-[11px] font-bold text-stone-500 mb-1">項目分類</label>
+                            <select id="exp-input-category" required class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
+                                ${EXPENSE_CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
+                            </select>
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="block text-[11px] font-bold text-stone-500 mb-1">金額 (NT$)</label>
+                            <input type="number" id="exp-input-amount" min="1" placeholder="1500" required class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
+                        </div>
+
+                        <div class="lg:col-span-6">
+                            <label class="block text-[11px] font-bold text-stone-500 mb-1">秘書備註說明</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="exp-input-note" placeholder="例：是否有發票、案場名稱..." class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
+                                <button type="submit" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap cursor-pointer shrink-0">
+                                    <i class="fa-solid fa-plus mr-1"></i>新增
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- 明細表格 -->
+                <div class="w-full overflow-x-auto border border-[#E5E2DC] rounded-xl">
+                    <table class="w-full text-left text-xs border-collapse min-w-[560px]">
+                        <thead>
+                            <tr class="bg-[#F5F4F0] text-stone-500 border-b border-[#E5E2DC]">
+                                <th class="p-3 font-bold w-14 text-center whitespace-nowrap">對帳</th>
+                                <th class="p-3 font-bold w-28 whitespace-nowrap">日期</th>
+                                <th class="p-3 font-bold w-28 whitespace-nowrap">項目分類</th>
+                                <th class="p-3 font-bold w-32 text-right whitespace-nowrap">金額</th>
+                                <th class="p-3 font-bold whitespace-nowrap">秘書備註說明</th>
+                                <th class="p-3 font-bold w-16 text-center whitespace-nowrap">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-stone-100 bg-white">
+                            ${currentList.length === 0 ? `
+                                <tr>
+                                    <td colspan="6" class="py-10 text-center text-stone-400">
+                                        <i class="fa-regular fa-folder-open text-xl mb-2 block text-stone-300"></i>
+                                        目前 ${currentExpenseMember} 在 ${currentExpenseYear} 年尚無支出紀錄
+                                    </td>
+                                </tr>
+                            ` : currentList.map((item, idx) => `
+                                <tr class="transition ${item.checked ? 'bg-[#FAF8F4]' : 'hover:bg-stone-50'}">
+                                    <td class="p-3 text-center whitespace-nowrap">
+                                        <input type="checkbox" onchange="toggleExpenseCheck(${idx})" ${item.checked ? 'checked' : ''} class="w-4 h-4 rounded accent-[#C59B63] cursor-pointer">
+                                    </td>
+                                    <td class="p-3 font-mono whitespace-nowrap ${item.checked ? 'line-through text-stone-400' : 'text-stone-700'}">${escapeHtml(item.date)}</td>
+                                    <td class="p-3 whitespace-nowrap">
+                                        <span class="px-2.5 py-1 rounded-md text-[11px] font-bold border ${getCategoryBadgeClass(item.category)} inline-block">${escapeHtml(item.category)}</span>
+                                    </td>
+                                    <td class="p-3 font-mono font-bold text-right whitespace-nowrap ${item.checked ? 'text-stone-400' : 'text-emerald-700'}">NT$ ${Number(item.amount).toLocaleString()}</td>
+                                    <td class="p-3 ${item.checked ? 'text-stone-400' : 'text-stone-600'}">${escapeHtml(item.note) || '-'}</td>
+                                    <td class="p-3 text-center whitespace-nowrap">
+                                        <button type="button" onclick="deleteExpenseItem(${idx})" class="bg-transparent border-0 text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer transition" title="刪除">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. 全體項目佔比分析 -->
+            <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+                <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-chart-bar text-sky-600"></i>
+                        <h3 class="text-sm font-bold text-[#2C2A29] m-0">${currentExpenseYear} 年度全體支出項目佔比</h3>
+                    </div>
+                    <span class="text-xs text-stone-400 font-mono">總筆數：${totalItemsCount} 筆</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    ${sortedCategories.length === 0 ? `
+                        <div class="col-span-full text-center py-6 text-stone-400 text-xs">當年度尚無支出紀錄可供分析</div>
+                    ` : sortedCategories.map(([cat, stat]) => {
+                        const countPct = totalItemsCount > 0 ? ((stat.count / totalItemsCount) * 100).toFixed(1) : '0.0';
+                        const amtPct = grandTotal > 0 ? ((stat.amount / grandTotal) * 100).toFixed(1) : '0.0';
+                        return `
+                            <div class="p-3.5 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC] space-y-2">
+                                <div class="flex justify-between items-center text-xs gap-2">
+                                    <span class="px-2 py-0.5 rounded-md font-bold border ${getCategoryBadgeClass(cat)}">${escapeHtml(cat)}</span>
+                                    <span class="font-mono text-[#2C2A29] font-bold">NT$ ${stat.amount.toLocaleString()}</span>
+                                </div>
+                                <div class="w-full bg-stone-200/80 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-[#C59B63] h-full rounded-full transition-all duration-500" style="width: ${amtPct}%"></div>
+                                </div>
+                                <div class="flex justify-between text-[11px] text-stone-400 font-mono">
+                                    <span>${stat.count} 筆（${countPct}%）</span>
+                                    <span class="font-bold text-[#A67C42]">${amtPct}%</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+        </div>
+    `;
+}
+
+// 切換年度
+function switchExpenseYear(year) {
+    currentExpenseYear = Number(year);
+    renderExpensesModule();
+}
+
+// 切換成員
+function switchExpenseMember(member) {
+    currentExpenseMember = member;
+    renderExpensesModule();
+}
+
+// 新增單筆支出
+function addExpenseItem(event) {
+    event.preventDefault();
+
+    const date = document.getElementById('exp-input-date').value;
+    const category = document.getElementById('exp-input-category').value;
+    const amount = Number(document.getElementById('exp-input-amount').value);
+    const note = document.getElementById('exp-input-note').value.trim();
+
+    if (!date || !amount || amount <= 0) return;
+
+    const data = getExpenseData(currentExpenseYear);
+    data[currentExpenseMember].unshift({
+        id: Date.now(),
+        date,
+        category,
+        amount,
+        note,
+        checked: false
+    });
+
+    saveExpenseData(currentExpenseYear, data);
+    renderExpensesModule();
+}
+
+// 切換對帳勾選狀態
+function toggleExpenseCheck(index) {
+    const data = getExpenseData(currentExpenseYear);
+    if (data[currentExpenseMember] && data[currentExpenseMember][index]) {
+        data[currentExpenseMember][index].checked = !data[currentExpenseMember][index].checked;
+        saveExpenseData(currentExpenseYear, data);
+        renderExpensesModule();
+    }
+}
+
+// 刪除單筆支出
+function deleteExpenseItem(index) {
+    if (!confirm('確定要刪除此筆支出紀錄嗎？')) return;
+
+    const data = getExpenseData(currentExpenseYear);
+    if (data[currentExpenseMember]) {
+        data[currentExpenseMember].splice(index, 1);
+        saveExpenseData(currentExpenseYear, data);
+        renderExpensesModule();
+    }
+}
+
+// 掛載至全域 window
+window.renderExpensesModule = renderExpensesModule;
+window.switchExpenseYear = switchExpenseYear;
+window.switchExpenseMember = switchExpenseMember;
+window.addExpenseItem = addExpenseItem;
+window.toggleExpenseCheck = toggleExpenseCheck;
+window.deleteExpenseItem = deleteExpenseItem;
