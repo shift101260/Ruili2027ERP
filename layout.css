@@ -1,1 +1,126 @@
+/**
+ * 睿立集團系統｜全域排版與 RWD 響應式架構 (layout.css)
+ * 專為桌機與手機直式操作設計之骨架規範（已修正手機版 Modal 與欄位擠壓問題）
+ */
 
+/* 全域盒模型修復：確保 padding 不會把容器尺寸撐爆 */
+*, ::before, ::after {
+    box-sizing: border-box;
+}
+
+/* 1. 基礎畫面配置：禁止全頁面亂滾，強制上下分層 */
+body {
+    background-color: var(--ruili-bg);
+    color: var(--ruili-dark);
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* 📱 手機版左右滑動橫向捲軸優化共用樣式 */
+.table-scroll-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 2. 側邊欄預設樣式 (桌機端) */
+.ruili-sidebar {
+    width: 16rem; /* w-64 */
+    background-color: var(--ruili-sidebar);
+    color: #d1d5db;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--ruili-dark);
+    flex-shrink: 0;
+    transition: transform 0.3s ease-in-out;
+}
+
+/* 3. 主畫面內容區域 */
+.ruili-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden; /* 防止主畫面左右晃動 */
+    position: relative;
+    background-color: var(--ruili-bg);
+    -webkit-overflow-scrolling: touch;
+}
+
+.ruili-container {
+    padding: 1.5rem;
+    max-width: 96%;
+    margin: 0 auto;
+    width: 100%;
+    flex: 1;
+}
+
+/* 4. 手機直式響應式設定 (RWD - 螢幕小於 768px 時觸發) */
+@media (max-width: 768px) {
+    /* 側邊欄抽屜化 */
+    .ruili-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 16rem; /* 強制手機版側邊欄展開時的固定寬度 */
+        z-index: 50;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease-in-out; /* 確保手機側滑動畫流暢 */
+    }
+
+    .ruili-sidebar.mobile-open {
+        transform: translateX(0);
+        box-shadow: 4px 0 20px rgba(0,0,0,0.4);
+    }
+
+    /* 手機版專屬頂部列顯示 */
+    .mobile-header-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        background-color: var(--ruili-sidebar);
+        color: white;
+        border-bottom: 1px solid var(--ruili-dark);
+        position: sticky;
+        top: 0;
+        z-index: 40;
+    }
+
+    /* 📱 手機版容器與邊距修復：避免欄位被切掉 */
+    .ruili-container {
+        padding: 0.75rem; /* 縮減內邊距，釋放更多可顯示寬度 */
+        max-width: 100%;
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    /* 📱 手機版頂部管理中心卡片優化 */
+    header.card-frame {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 0.75rem !important;
+        padding: 1rem !important;
+    }
+
+    header.card-frame h2 {
+        white-space: nowrap !important;
+    }
+
+    header.card-frame > div:last-child {
+        width: 100% !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 0.5rem !important;
+    }
+
+    #case-search-input {
+        width: 100% !important;
+    }
+}
