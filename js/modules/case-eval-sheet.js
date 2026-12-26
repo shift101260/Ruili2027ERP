@@ -2,7 +2,7 @@
  * 睿立集團 ERP｜案件評估表（精品顧問級白金簡約排版）
  * 列印結構：
  *   第 1 頁：純淨封面（僅服務項目 + 直式案件名稱）
- *   第 2 頁：案件說明（完整保留 Word 10 個欄位，空白亦顯示）
+ *   第 2 頁：案件說明（完整保留 Word 10 個欄位，空白亦顯示；報價欄為白底金框方便手寫）
  *   第 3 頁起：現勘照片（每頁 2 張，自動排版）
  */
 (function () {
@@ -126,15 +126,17 @@
                 white-space: pre-wrap;
                 background: #FFFFFF;
             }
-            /* 底部報價條與照片標記 */
+            /* 底部報價欄（白底金框，方便代書手寫） */
             .eval-quote-bar {
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                background: linear-gradient(90deg, #242321 0%, #3A352E 100%);
-                color: #FFFFFF;
-                padding: 11px 18px;
+                background: #FFFFFF;
+                color: #2C2A29;
+                border: 1.5px solid #C59B63;
+                padding: 12px 18px;
                 border-radius: 10px;
+                min-height: 44px;
             }
             @page {
                 size: A4 portrait;
@@ -407,7 +409,7 @@
                 </div>
             </div>
 
-            <!-- 第 2 頁：案件說明（現代卡片＋重點報價條，10 個欄位空白亦完整保留） -->
+            <!-- 第 2 頁：案件說明（現代卡片＋白底金框報價欄，10 個欄位空白亦完整保留） -->
             <div class="eval-a4-page" style="gap:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
                     <div style="font-size:20px; font-weight:700; color:#2C2A29; letter-spacing:0.18em;">案件說明</div>
@@ -453,8 +455,8 @@
                 </div>
 
                 <div class="eval-quote-bar">
-                    <span style="font-size:12.5px; letter-spacing:0.15em; color:#E8D5B5; font-weight:700;">案件報價</span>
-                    <span style="font-size:17px; font-weight:700; letter-spacing:0.05em;">${esc(item.quote)}</span>
+                    <span style="font-size:12.5px; letter-spacing:0.15em; color:#5C4B33; font-weight:700;">案件報價</span>
+                    <span style="font-size:17px; font-weight:700; letter-spacing:0.05em; color:#2C2A29;">${esc(item.quote)}</span>
                 </div>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; padding-top:4px; font-size:11.5px; color:#78716C;">
