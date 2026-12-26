@@ -120,7 +120,7 @@
                                 <button type="button" onclick="window.deleteEvalSheet('${item.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 cursor-pointer"><i class="fa-regular fa-trash-can"></i></button>
                             </div>
                         </div>
-                    `).join('') : `<div class="py-12 text-center text-xs text-stone-400 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC]">目前尚無案件評估表紀錄，請點擊右上角「＋新增案件」開始建立。</div>`}
+                    `).join('') : `<div class="py-12 text-center text-xs text-stone-400 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC]">目前尚無案件評估表紀錄，請點擊右上角「新增案件」開始建立。</div>`}
                 </div>
             </div>
 
