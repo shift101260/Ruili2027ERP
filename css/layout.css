@@ -1,126 +1,163 @@
-/**
- * 睿立集團系統｜全域排版與 RWD 響應式架構 (layout.css)
- * 專為桌機與手機直式操作設計之骨架規範（已修正手機版 Modal 與欄位擠壓問題）
- */
-
-/* 全域盒模型修復：確保 padding 不會把容器尺寸撐爆 */
-*, ::before, ::after {
-    box-sizing: border-box;
+/* 全域基礎設定 */
+* {
+  box-sizing: border-box;
 }
 
-/* 1. 基礎畫面配置：禁止全頁面亂滾，強制上下分層 */
 body {
-    background-color: var(--ruili-bg);
-    color: var(--ruili-dark);
-    display: flex;
-    height: 100vh;
-    width: 100vw;
-    overflow: hidden;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--ruili-bg);
+  color: var(--ruili-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* 📱 手機版左右滑動橫向捲軸優化共用樣式 */
+/* 隱藏數字輸入框的上下箭頭 */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
+/* 橫向捲動表格容器 */
 .table-scroll-container {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* 2. 側邊欄預設樣式 (桌機端) */
+/* 精緻細捲軸（側邊欄專用） */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(168, 162, 158, 0.35);
+  border-radius: 999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 162, 158, 0.6);
+}
+
+/* 手機版頂部列 */
+.mobile-header-bar {
+  background-color: var(--ruili-dark);
+  color: #FFFFFF;
+  border-bottom: 1px solid #292524;
+}
+
+/* 左側深炭黑導覽欄 */
 .ruili-sidebar {
-    width: 16rem; /* w-64 */
-    background-color: var(--ruili-sidebar);
-    color: #d1d5db;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    border-right: 1px solid var(--ruili-dark);
-    flex-shrink: 0;
-    transition: transform 0.3s ease-in-out;
+  width: var(--sidebar-width);
+  background-color: var(--ruili-sidebar);
+  color: #D6D3D1;
+  border-right: 1px solid #292524;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
 }
 
-/* 3. 主畫面內容區域 */
-.ruili-main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden; /* 防止主畫面左右晃動 */
-    position: relative;
-    background-color: var(--ruili-bg);
-    -webkit-overflow-scrolling: touch;
+/* 導覽按鈕樣式 */
+.nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-btn);
+  font-size: 0.75rem;
+  color: #D6D3D1;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  text-align: left;
 }
 
-.ruili-container {
-    padding: 1.5rem;
-    max-width: 96%;
-    margin: 0 auto;
-    width: 100%;
-    flex: 1;
+.nav-btn:hover {
+  background-color: rgba(41, 37, 36, 0.8);
+  color: #FFFFFF;
 }
 
-/* 4. 手機直式響應式設定 (RWD - 螢幕小於 768px 時觸發) */
-@media (max-width: 768px) {
-    /* 側邊欄抽屜化 */
-    .ruili-sidebar {
-        position: fixed;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: 16rem; /* 強制手機版側邊欄展開時的固定寬度 */
-        z-index: 50;
-        transform: translateX(-100%);
-        transition: transform 0.3s ease-in-out; /* 確保手機側滑動畫流暢 */
-    }
+.nav-btn.active,
+.nav-btn.bg-gold {
+  background-color: var(--ruili-brand);
+  color: #FFFFFF;
+  font-weight: 500;
+}
 
-    .ruili-sidebar.mobile-open {
-        transform: translateX(0);
-        box-shadow: 4px 0 20px rgba(0,0,0,0.4);
-    }
+.nav-btn.active:hover,
+.nav-btn.bg-gold:hover {
+  background-color: var(--ruili-brand-hover);
+}
 
-    /* 手機版專屬頂部列顯示 */
-    .mobile-header-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.75rem 1rem;
-        background-color: var(--ruili-sidebar);
-        color: white;
-        border-bottom: 1px solid var(--ruili-dark);
-        position: sticky;
-        top: 0;
-        z-index: 40;
-    }
+/* 香檳金主按鈕 */
+.btn-gold {
+  background-color: var(--ruili-brand);
+  color: #FFFFFF;
+  border: none;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
 
-    /* 📱 手機版容器與邊距修復：避免欄位被切掉 */
-    .ruili-container {
-        padding: 0.75rem; /* 縮減內邊距，釋放更多可顯示寬度 */
-        max-width: 100%;
-        width: 100%;
-        overflow-x: hidden;
-    }
+.btn-gold:hover {
+  background-color: var(--ruili-brand-hover);
+}
 
-    /* 📱 手機版頂部管理中心卡片優化 */
-    header.card-frame {
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        gap: 0.75rem !important;
-        padding: 1rem !important;
-    }
+.btn-gold:active {
+  transform: scale(0.98);
+}
 
-    header.card-frame h2 {
-        white-space: nowrap !important;
-    }
+/* 白色卡片容器 */
+.card-frame {
+  background-color: var(--ruili-card-bg);
+  border: 1px solid var(--ruili-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
 
-    header.card-frame > div:last-child {
-        width: 100% !important;
-        flex-wrap: wrap !important;
-        justify-content: flex-start !important;
-        gap: 0.5rem !important;
-    }
+/* 摺疊區塊（側邊欄子選單 / A4 表單手風琴通用） */
+.a4-section {
+  background-color: var(--ruili-card-bg);
+  border: 1px solid var(--ruili-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
 
-    #case-search-input {
-        width: 100% !important;
-    }
+.a4-collapsible-body {
+  transition: all 0.25s ease;
+}
+
+/* 狀態連線綠點 */
+.status-dot-online {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #10B981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+/* 響應式：手機版側邊欄收合支援 */
+@media (max-width: 767px) {
+  .ruili-sidebar {
+    position: fixed;
+    top: 48px;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+  .ruili-sidebar.open {
+    transform: translateX(0);
+  }
 }
