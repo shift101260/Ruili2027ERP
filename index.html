@@ -311,9 +311,9 @@
                 <div class="pt-1 pb-1">
                     <button onclick="toggleMenu('case-cat-list', 'case-cat-chevron')" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-1.5 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
                         <span>案件資料表</span>
-                        <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200"></i>
+                        <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200 rotate-90"></i>
                     </button>
-                    <div id="case-cat-list" class="hidden space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
+                    <div id="case-cat-list" class="space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
                         <button onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件評估表</span>
                         </button>
@@ -981,7 +981,7 @@
             'renwu-signed': '仁武｜簽約案件',
             'renwu-failed': '仁武｜案件失敗',
             'renwu-trash': '仁武｜廢件',
-            'all-cases': '全集團案件管理中心',
+            'all-cases': '案件評估表',
             'real-estate-cases': '不動產買賣案件',
             'tools': '工具專區',
             'expenses': '自填支出',
@@ -1190,8 +1190,8 @@
                     window.renderCaseManagementView('FAILED', '總部｜案件失敗');
                 } else if (moduleKey === 'hq-trash' && typeof window.renderCaseManagementView === 'function') {
                     window.renderCaseManagementView('JUNK', '總部｜廢件');
-                } else if (moduleKey === 'all-cases' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('ALL', '全集團案件管理中心');
+                } else if (moduleKey === 'all-cases' && typeof window.renderCaseEvalSheetView === 'function') {
+                    window.renderCaseEvalSheetView();
                 } else {
                     viewContent.classList.remove('tools-mode');
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
