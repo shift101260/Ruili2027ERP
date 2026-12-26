@@ -107,6 +107,182 @@ function addExpenseYear() {
     renderExpensesModule();
 }
 
+// 刪除目前選取的年度
+function deleteExpenseYear() {
+    const years = getExpenseYears();
+    if (years.length <= 1) {
+        alert('系統至少需保留一個年度檔案，無法刪除最後一個年度。');
+        return;
+    }
+
+    const targetYear = Number(currentExpenseYear);
+    if (!confirm(`確定要刪除「${targetYear} 年度」嗎？\n此動作將一併移除該年度所有成員的支出明細，且無法復原！`)) {
+        return;
+    }
+
+    const updatedYears = years.filter(y => y !== targetYear);
+    saveExpenseYears(updatedYears);
+    localStorage.removeItem(`ruili_expenses_${targetYear}`);
+
+    currentExpenseYear = updatedYears[0];
+    renderExpensesModule();
+}
+
+// 一鍵匯出 PDF（開啟獨立 A4 排版視窗並叫出列印／另存 PDF）
+function exportExpensesPdf() {
+    const data = getExpenseData(currentExpenseYear);
+
+    const memberTotals = {};
+    let grandTotal = 0;
+    let totalItemsCount = 0;
+    const categoryStats = {};
+
+    EXPENSE_MEMBERS.forEach(m => {
+        const list = data[m] || [];
+        let sum = 0;
+        list.forEach(item => {
+            const amt = Number(item.amount) || 0;
+            sum += amt;
+            const cat = item.category || '其他費用';
+            if (!categoryStats[cat]) categoryStats[cat] = { count: 0, amount: 0 };
+            categoryStats[cat].count += 1;
+            categoryStats[cat].amount += amt;
+            totalItemsCount += 1;
+        });
+        memberTotals[m] = sum;
+        grandTotal += sum;
+    });
+
+    const sortedCategories = Object.entries(categoryStats).sort((a, b) => b[1].amount - a[1].amount);
+    const currentList = data[currentExpenseMember] || [];
+    const printTime = new Date().toLocaleString('zh-TW');
+
+    const printWin = window.open('', '_blank', 'width=960,height=720');
+    if (!printWin) {
+        alert('瀏覽器阻擋了彈出視窗，請允許彈出視窗後再試一次。');
+        return;
+    }
+
+    printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="zh-Hant">
+        <head>
+            <meta charset="UTF-8">
+            <title>睿立集團｜${currentExpenseYear} 年度自填支出報表</title>
+            <style>
+                @page { size: A4; margin: 14mm; }
+                body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #2C2A29; margin: 0; font-size: 12px; line-height: 1.5; }
+                .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #C59B63; padding-bottom: 10px; margin-bottom: 16px; }
+                .header h1 { margin: 0; font-size: 20px; color: #242321; }
+                .header .meta { font-size: 11px; color: #6b6661; text-align: right; }
+                .section-title { font-size: 13px; font-weight: 700; color: #242321; margin: 18px 0 8px; padding-left: 8px; border-left: 3px solid #C59B63; }
+                .summary-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+                .summary-card { border: 1px solid #E5E2DC; border-radius: 8px; padding: 8px 10px; background: #FAFAF8; }
+                .summary-card.total { background: #242321; color: #fff; border-color: #242321; }
+                .summary-card .label { font-size: 10px; color: #6b6661; }
+                .summary-card.total .label { color: #d6d3d1; }
+                .summary-card .val { font-size: 12px; font-weight: 700; margin-top: 2px; font-family: monospace; }
+                .summary-card.total .val { color: #E5C18A; }
+                table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; }
+                th, td { border: 1px solid #E5E2DC; padding: 6px 8px; text-align: left; }
+                th { background: #F5F4F0; font-weight: 700; color: #44403c; }
+                .text-right { text-align: right; font-family: monospace; }
+                .text-center { text-align: center; }
+                .checked-row { color: #a8a29e; text-decoration: line-through; }
+                @media print { .no-print { display: none; } }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <div>
+                    <h1>睿立集團｜${currentExpenseYear} 年度自填支出報表</h1>
+                    <div style="font-size:11px; color:#6b6661; margin-top:2px;">目前檢視明細成員：${escapeHtml(currentExpenseMember)}</div>
+                </div>
+                <div class="meta">
+                    匯出時間：${printTime}<br>
+                    總筆數：${totalItemsCount} 筆
+                </div>
+            </div>
+
+            <div class="section-title">一、個人與全體支出總覽</div>
+            <div class="summary-grid">
+                ${EXPENSE_MEMBERS.map(m => `
+                    <div class="summary-card">
+                        <div class="label">${escapeHtml(m)}</div>
+                        <div class="val">NT$ ${memberTotals[m].toLocaleString()}</div>
+                    </div>
+                `).join('')}
+                <div class="summary-card total">
+                    <div class="label">全體總支出</div>
+                    <div class="val">NT$ ${grandTotal.toLocaleString()}</div>
+                </div>
+            </div>
+
+            <div class="section-title">二、全體支出項目佔比分析</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>項目分類</th>
+                        <th class="text-center" style="width:90px;">筆數</th>
+                        <th class="text-right" style="width:140px;">金額 (NT$)</th>
+                        <th class="text-right" style="width:90px;">佔比</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${sortedCategories.length === 0 ? `
+                        <tr><td colspan="4" class="text-center" style="color:#a8a29e;">當年度尚無支出紀錄</td></tr>
+                    ` : sortedCategories.map(([cat, stat]) => {
+                        const amtPct = grandTotal > 0 ? ((stat.amount / grandTotal) * 100).toFixed(1) : '0.0';
+                        return `
+                            <tr>
+                                <td>${escapeHtml(cat)}</td>
+                                <td class="text-center">${stat.count} 筆</td>
+                                <td class="text-right">NT$ ${stat.amount.toLocaleString()}</td>
+                                <td class="text-right">${amtPct}%</td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+
+            <div class="section-title">三、${escapeHtml(currentExpenseMember)} ${currentExpenseYear} 年支出明細</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width:55px;">對帳</th>
+                        <th style="width:95px;">日期</th>
+                        <th style="width:90px;">項目分類</th>
+                        <th class="text-right" style="width:110px;">金額</th>
+                        <th>秘書備註說明</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${currentList.length === 0 ? `
+                        <tr><td colspan="5" class="text-center" style="color:#a8a29e;">尚無支出紀錄</td></tr>
+                    ` : currentList.map(item => `
+                        <tr class="${item.checked ? 'checked-row' : ''}">
+                            <td class="text-center">${item.checked ? '✓' : ''}</td>
+                            <td>${escapeHtml(item.date)}</td>
+                            <td>${escapeHtml(item.category)}</td>
+                            <td class="text-right">NT$ ${Number(item.amount).toLocaleString()}</td>
+                            <td>${escapeHtml(item.note) || '-'}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+
+            <script>
+                window.onload = function() {
+                    window.focus();
+                    window.print();
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+    printWin.document.close();
+}
+
 // 主渲染函式
 function renderExpensesModule() {
     const container = document.getElementById('view-content');
@@ -172,13 +348,19 @@ function renderExpensesModule() {
                         <p class="text-xs text-stone-400 m-0 mt-0.5">支援年度獨立存檔、個人明細對帳與全體項目分析</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 self-end sm:self-auto">
+                <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
                     <label for="expense-year-select" class="text-xs font-bold text-stone-500 whitespace-nowrap">年度檔案</label>
                     <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer">
                         ${years.map(y => `<option value="${y}" ${Number(currentExpenseYear) === y ? 'selected' : ''}>${y} 年度</option>`).join('')}
                     </select>
                     <button type="button" onclick="addExpenseYear()" class="px-3 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] text-[#2C2A29] rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
                         <i class="fa-solid fa-plus text-[#C59B63] mr-1"></i>新增年度
+                    </button>
+                    <button type="button" onclick="deleteExpenseYear()" class="px-3 py-2 bg-white hover:bg-rose-50 border border-[#E5E2DC] hover:border-rose-300 text-stone-600 hover:text-rose-600 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer" title="刪除目前選取的年度">
+                        <i class="fa-solid fa-trash-can mr-1"></i>刪除年度
+                    </button>
+                    <button type="button" onclick="exportExpensesPdf()" class="px-3.5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-file-pdf mr-1"></i>匯出 PDF
                     </button>
                 </div>
             </div>
@@ -422,6 +604,8 @@ window.renderExpensesModule = renderExpensesModule;
 window.switchExpenseYear = switchExpenseYear;
 window.switchExpenseMember = switchExpenseMember;
 window.addExpenseYear = addExpenseYear;
+window.deleteExpenseYear = deleteExpenseYear;
+window.exportExpensesPdf = exportExpensesPdf;
 window.addExpenseItem = addExpenseItem;
 window.toggleExpenseCheck = toggleExpenseCheck;
 window.deleteExpenseItem = deleteExpenseItem;
