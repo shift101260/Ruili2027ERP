@@ -29,6 +29,15 @@
         }
     </script>
     <style>
+        :root {
+            --ruili-bg: #F5F4F0;
+            --ruili-card-bg: #FFFFFF;
+            --ruili-brand: #C59B63;
+            --ruili-brand-hover: #B38952;
+            --ruili-sidebar: #242321;
+            --ruili-dark: #2C2A29;
+            --ruili-border: #E5E2DC;
+        }
         .login-overlay {
             position: fixed;
             inset: 0;
@@ -104,6 +113,7 @@
             font-size: 0.95rem;
             background: #ffffff;
             color: var(--ruili-dark);
+            box-sizing: border-box;
         }
         .form-input:focus {
             outline: none;
@@ -169,6 +179,7 @@
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
+            flex-shrink: 0;
         }
         .modal-tab-btn:hover {
             color: #2C2A29;
@@ -187,9 +198,8 @@
             white-space: nowrap !important;
             flex-shrink: 0 !important;
         }
-        /* 隱藏多餘副標題說明文字 */
-        #view-content > div > div > div > p,
-        .case-header-desc {
+        /* 僅隱藏案件標題區多餘副標題說明文字，避免誤傷模組內容 */
+        #view-content .case-header-desc {
             display: none !important;
         }
         /* 所有欄位完整展開，不因字數多變成內部滾輪 */
@@ -242,9 +252,9 @@
             <div class="mt-6 pt-4 border-t border-[#E5E2DC]">
                 <p class="text-center text-[10px] tracking-widest text-stone-400 mb-3">集團旗下品牌</p>
                 <div class="flex items-center justify-center gap-4">
-                    <img src="logo-ruili.png" alt="睿立資產顧問" class="h-9 w-auto object-contain">
-                    <img src="logo-yuanyeh.png" alt="元業綠能驗證" class="h-9 w-auto object-contain">
-                    <img src="logo-tianliang.png" alt="天梁不動產" class="h-9 w-auto object-contain">
+                    <img src="logo-ruili.png" alt="睿立資產顧問" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
+                    <img src="logo-yuanyeh.png" alt="元業綠能驗證" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
+                    <img src="logo-tianliang.png" alt="天梁不動產" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
                 </div>
             </div>
         </div>
@@ -263,16 +273,16 @@
                     <p class="text-[10px] text-stone-400 tracking-wider mt-0.5">RUILI Group ERP</p>
                 </div>
             </div>
-            
+
             <nav id="nav-menu" class="p-3 space-y-1 text-xs overflow-y-auto flex-1 custom-scrollbar">
-                <button onclick="switchModule('war-room', this)" class="nav-btn active w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg bg-[#C59B63] text-white font-medium transition">
+                <button type="button" onclick="switchModule('war-room', this)" class="nav-btn active w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg bg-[#C59B63] text-white font-medium transition">
                     <i class="fa-solid fa-chart-line w-4 text-center"></i>
                     <span>戰情室總覽</span>
                 </button>
 
                 <!-- 總部案件管理 -->
                 <div class="pt-0.5 pb-0.5">
-                    <button onclick="toggleMenu('hq-cat-list', 'hq-cat-chevron')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition cursor-pointer bg-transparent border-0">
+                    <button type="button" onclick="toggleMenu('hq-cat-list', 'hq-cat-chevron')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition cursor-pointer bg-transparent border-0">
                         <span class="flex items-center space-x-2.5">
                             <i class="fa-solid fa-layer-group w-4 text-center text-stone-400"></i>
                             <span>總部案件管理</span>
@@ -280,19 +290,19 @@
                         <i id="hq-cat-chevron" class="fa-solid fa-chevron-right text-[10px] text-stone-400 transition-transform duration-200"></i>
                     </button>
                     <div id="hq-cat-list" class="hidden space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
-                        <button onclick="switchModule('hq-eval', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('hq-eval', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-clipboard-check w-3.5 text-center"></i><span>案件評估</span>
                         </button>
-                        <button onclick="switchModule('hq-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('hq-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>簽約案件</span>
                         </button>
-                        <button onclick="switchModule('hq-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('hq-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-circle-check w-3.5 text-center"></i><span>結案中心</span>
                         </button>
-                        <button onclick="switchModule('hq-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('hq-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
                         </button>
-                        <button onclick="switchModule('hq-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('hq-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-box-archive w-3.5 text-center"></i><span>案件失敗</span>
                         </button>
                     </div>
@@ -300,7 +310,7 @@
 
                 <!-- 仁武案件管理 -->
                 <div class="pt-0.5 pb-0.5">
-                    <button onclick="toggleMenu('renwu-cat-list', 'renwu-cat-chevron')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition cursor-pointer bg-transparent border-0">
+                    <button type="button" onclick="toggleMenu('renwu-cat-list', 'renwu-cat-chevron')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition cursor-pointer bg-transparent border-0">
                         <span class="flex items-center space-x-2.5">
                             <i class="fa-solid fa-building-user w-4 text-center text-stone-400"></i>
                             <span>仁武案件管理</span>
@@ -308,19 +318,19 @@
                         <i id="renwu-cat-chevron" class="fa-solid fa-chevron-right text-[10px] text-stone-400 transition-transform duration-200"></i>
                     </button>
                     <div id="renwu-cat-list" class="hidden space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
-                        <button onclick="switchModule('renwu-eval', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('renwu-eval', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-clipboard-check w-3.5 text-center"></i><span>案件評估</span>
                         </button>
-                        <button onclick="switchModule('renwu-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('renwu-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>簽約案件</span>
                         </button>
-                        <button onclick="switchModule('renwu-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('renwu-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-circle-check w-3.5 text-center"></i><span>結案中心</span>
                         </button>
-                        <button onclick="switchModule('renwu-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('renwu-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
                         </button>
-                        <button onclick="switchModule('renwu-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('renwu-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-box-archive w-3.5 text-center"></i><span>案件失敗</span>
                         </button>
                     </div>
@@ -328,15 +338,15 @@
 
                 <!-- 案件資料表 -->
                 <div class="pt-1 pb-1">
-                    <button onclick="toggleMenu('case-cat-list', 'case-cat-chevron')" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-1.5 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
+                    <button type="button" onclick="toggleMenu('case-cat-list', 'case-cat-chevron')" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-1.5 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
                         <span>案件資料表</span>
                         <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200 rotate-90"></i>
                     </button>
                     <div id="case-cat-list" class="space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
-                        <button onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件評估表</span>
                         </button>
-                        <button onclick="switchModule('real-estate-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                        <button type="button" onclick="switchModule('real-estate-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-solid fa-house-chimney w-3.5 text-center"></i><span>不動產買賣案件</span>
                         </button>
                     </div>
@@ -344,17 +354,17 @@
 
                 <div class="border-t border-stone-800/80 my-2"></div>
 
-                <button onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
+                <button type="button" onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
                     <i class="fa-solid fa-toolbox w-4 text-center text-sky-400"></i>
                     <span>工具專區</span>
                 </button>
 
-                <button onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
+                <button type="button" onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
                     <i class="fa-solid fa-receipt w-4 text-center text-purple-400"></i>
                     <span>自填支出</span>
                 </button>
 
-                <button onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
+                <button type="button" onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
                     <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-amber-400"></i>
                     <span>試算專區</span>
                 </button>
@@ -366,7 +376,7 @@
                 <span class="truncate" id="user-email-display">ruili1101108@gmail.com</span>
                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0 ml-2" title="系統連線中"></span>
             </div>
-            <button onclick="handleLogout()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
+            <button type="button" onclick="handleLogout()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
                 安全登出
             </button>
         </div>
@@ -382,7 +392,7 @@
                     <div class="text-[9px] text-stone-400 tracking-wider">RUILI Group ERP</div>
                 </div>
             </div>
-            <button onclick="toggleSidebar()" class="text-stone-300 hover:text-white p-1.5 cursor-pointer bg-transparent border-0" aria-label="開啟選單">
+            <button type="button" onclick="toggleSidebar()" class="text-stone-300 hover:text-white p-1.5 cursor-pointer bg-transparent border-0" aria-label="開啟選單">
                 <i class="fa-solid fa-bars text-lg"></i>
             </button>
         </div>
@@ -397,7 +407,7 @@
     <!-- 5. 集團案件完整建檔與評估中心（完整三分頁版：基本資料 / 財務會計 / 案件調查） -->
     <div id="editCaseModal" onclick="if(event.target === this) forceCloseEditModal()" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-[2px]">
         <div class="bg-[#F8F7F4] border border-[#E5E2DC] rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            
+
             <!-- 深色標題列 -->
             <div class="px-5 py-3.5 bg-[#242321] flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2.5">
@@ -430,7 +440,7 @@
 
                 <!-- 【分頁一：基本資料】 -->
                 <div id="modal-tab-basic" class="space-y-4">
-                    
+
                     <!-- 一、基本資訊 -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
@@ -565,7 +575,7 @@
                         <div class="pt-1 space-y-2.5 border-t border-stone-100">
                             <label class="block text-[11px] font-bold text-stone-700 m-0">應備文件清單</label>
                             <div class="flex items-center gap-2">
-                                <input type="text" id="new-doc-input" onkeypress="if(event.key==='Enter'){event.preventDefault(); addDocFromInput();}" placeholder="輸入應備文件名稱..." class="flex-1 min-w-0 box-border px-3.5 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                <input type="text" id="new-doc-input" onkeydown="if(event.key==='Enter'){event.preventDefault(); addDocFromInput();}" placeholder="輸入應備文件名稱..." class="flex-1 min-w-0 box-border px-3.5 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 <button type="button" onclick="addDocFromInput()" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0 flex items-center gap-1">
                                     <i class="fa-solid fa-plus"></i><span>新增文件</span>
                                 </button>
@@ -600,10 +610,10 @@
                             <span>三、服務項目試算</span>
                         </div>
                         <div class="flex flex-wrap gap-2.5">
-                            <button type="button" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                            <button type="button" onclick="switchModule('calculator'); forceCloseEditModal();" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
                                 <i class="fa-solid fa-earth-asia text-sky-600"></i>土地變更評估
                             </button>
-                            <button type="button" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                            <button type="button" onclick="switchModule('calculator'); forceCloseEditModal();" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
                                 <i class="fa-solid fa-solar-panel text-amber-500"></i>太陽能試算
                             </button>
                         </div>
@@ -742,7 +752,7 @@
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">退佣機制說明</label>
-                                <input type="text" id="edit-case-commission-rule" placeholder="約金為簽約金額30%，跟著合約收款期程給" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                <input type="text" id="edit-case-commission-rule" placeholder="佣金為簽約金額30%，跟著合約收款期程給" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
                         </div>
                         <div>
@@ -919,7 +929,7 @@
                     <button type="button" onclick="forceCloseEditModal()" class="px-4 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 rounded-xl text-xs font-bold transition cursor-pointer">
                         取消
                     </button>
-                    <button type="button" onclick="if(typeof saveNewCase==='function') saveNewCase()" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5">
+                    <button type="button" onclick="if(typeof saveNewCase==='function') saveNewCase();" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5">
                         <i class="fa-solid fa-check"></i><span>儲存</span>
                     </button>
                 </div>
@@ -1000,13 +1010,16 @@
         });
 
         window.openEditModal = function(id) {
-            const modal = document.getElementById(id || 'editCaseModal');
+            const modal = document.getElementById(typeof id === 'string' && id ? id : 'editCaseModal');
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.style.display = 'flex';
+                window.recalcInstallments();
+                window.recalcFinanceSummary();
                 requestAnimationFrame(() => window.autoGrowTextareas(modal));
             }
         };
+
         window.forceCloseEditModal = function() {
             const modal = document.getElementById('editCaseModal');
             if (modal) {
@@ -1014,6 +1027,7 @@
                 modal.style.display = 'none';
             }
         };
+
         window.closeModal = function(id) {
             const modal = document.getElementById(id || 'editCaseModal');
             if (modal) {
@@ -1021,6 +1035,7 @@
                 modal.style.display = 'none';
             }
         };
+
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') window.forceCloseEditModal();
         });
@@ -1139,7 +1154,7 @@
                     <input type="checkbox" class="w-4 h-4 accent-[#C59B63] shrink-0 rounded cursor-pointer">
                     <span class="text-xs text-stone-700 break-words whitespace-normal">${escapeHtml(labelText)}</span>
                 </label>
-                <button type="button" onclick="this.closest('div').remove()" class="text-stone-400 hover:text-rose-500 bg-transparent border-0 cursor-pointer p-1" title="刪除">
+                <button type="button" onclick="this.parentElement.remove()" class="text-stone-400 hover:text-rose-500 bg-transparent border-0 cursor-pointer p-1" title="刪除">
                     <i class="fa-regular fa-trash-can text-xs"></i>
                 </button>
             `;
@@ -1159,6 +1174,8 @@
                 window.addDocCheckItem('特定工廠登記證');
             }
             window.switchModalTab('basic');
+            window.recalcInstallments();
+            window.recalcFinanceSummary();
             window.autoGrowTextareas(document.getElementById('editCaseModal') || document);
         };
 
@@ -1201,6 +1218,8 @@
                         window.erpMultiSync.open('expenses', 'ALL');
                     } else if (typeof window.renderExpensesModule === 'function') {
                         window.renderExpensesModule();
+                    } else {
+                        viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong></p>`;
                     }
                 } else if (CASE_ROUTE_MAP[moduleKey] && typeof window.renderCaseManagementView === 'function') {
                     const [status, routeTitle] = CASE_ROUTE_MAP[moduleKey];
@@ -1210,12 +1229,16 @@
                         window.erpMultiSync.open('evaluations', 'ALL');
                     } else if (typeof window.renderCaseEvalSheetView === 'function') {
                         window.renderCaseEvalSheetView();
+                    } else {
+                        viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong></p>`;
                     }
                 } else if (moduleKey === 'real-estate-cases') {
                     if (window.erpMultiSync && typeof window.erpMultiSync.open === 'function') {
                         window.erpMultiSync.open('realEstate', 'ALL');
                     } else if (typeof window.renderRealEstateCasesView === 'function') {
                         window.renderRealEstateCasesView();
+                    } else {
+                        viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong></p>`;
                     }
                 } else if ((moduleKey.startsWith('hq-') || moduleKey.startsWith('renwu-')) && typeof window.renderCaseManagementView === 'function') {
                     const fallbackTitle = moduleKey.startsWith('renwu-') ? '仁武｜案件管理' : '總部｜案件管理';
