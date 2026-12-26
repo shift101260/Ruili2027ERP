@@ -134,7 +134,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,0.45);
+            background: rgba(0, 0, 0, 0.45);
             z-index: 45;
         }
         .mobile-overlay.show {
@@ -180,11 +180,11 @@
         </div>
     </div>
 
-    <!-- 2. 手機版側邊欄遮罩 -->
+    <!-- 2. 手機版側邊欄半透明遮罩 -->
     <div id="mobile-overlay" class="mobile-overlay"></div>
 
-    <!-- 3. 左側邊欄（已修正為 <aside> 並鎖定寬度與深炭黑底色） -->
-    <aside class="ruili-sidebar text-stone-300 flex flex-col justify-between h-screen shrink-0" style="width: 224px; min-width: 224px; background-color: #242321;">
+    <!-- 3. 左側邊欄（手機版滑出式抽屜 / 電腦版固定左側） -->
+    <aside id="ruili-sidebar" class="ruili-sidebar text-stone-300 flex flex-col justify-between h-screen shrink-0 fixed md:static top-0 left-0 z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out" style="width: 240px; min-width: 240px; background-color: #242321;">
         <div class="flex-1 flex flex-col min-h-0">
             <!-- 品牌 Logo 區 -->
             <div class="p-4 border-b border-stone-800/80 flex items-center space-x-3 shrink-0">
@@ -257,11 +257,18 @@
 
     <!-- 4. 主畫面區域（並排自適應） -->
     <main id="ruili-main" class="ruili-main flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
-        <!-- 手機版頂部列 -->
-        <div class="mobile-header-bar md:hidden flex items-center justify-between px-4 py-3 bg-[#2C2A29] text-white shrink-0">
-            <button id="mobile-menu-btn" style="background:none; border:none; color:#fff; font-size:1.3rem; cursor:pointer;">☰</button>
-            <span id="mobile-page-title" style="font-weight:600; font-size:0.95rem;">總部案件管理</span>
-            <span style="width:24px;"></span>
+        <!-- 手機版頂部列（左邊「睿」Logo＋標題、右邊 ☰ 漢堡選單） -->
+        <div class="mobile-header-bar md:hidden flex items-center justify-between px-4 py-2.5 bg-[#242321] text-white border-b border-stone-800 shrink-0">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs text-white bg-[#C59B63]">睿</div>
+                <div>
+                    <div class="text-xs font-semibold tracking-wider leading-tight">睿立集團</div>
+                    <div class="text-[9px] text-stone-400 tracking-wider">RUILI Group ERP</div>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="text-stone-300 hover:text-white p-1.5 cursor-pointer bg-transparent border-0" aria-label="開啟選單">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
         </div>
 
         <div class="ruili-container p-4 md:p-6 max-w-7xl w-full mx-auto">
@@ -270,7 +277,7 @@
                     <h2 id="page-title" style="margin:0; font-size:1.35rem; font-weight:700; color:var(--ruili-dark);">總部案件管理</h2>
                 </div>
                 <div class="flex gap-2 items-center">
-                    <input type="text" id="case-search-input" class="form-input" placeholder="搜尋客戶名稱 / 案號..." style="width:240px;">
+                    <input type="text" id="case-search-input" class="form-input" placeholder="搜尋客戶名稱 / 案號..." style="width:100%; max-width:240px;">
                 </div>
             </header>
 
@@ -280,7 +287,7 @@
         </div>
     </main>
 
-    <!-- 載入 Supabase SDK（已補回）與設定檔 -->
+    <!-- 載入 Supabase SDK 與設定檔 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
@@ -295,6 +302,26 @@
             'expenses': '自填支出',
             'calculator': '試算專區'
         };
+
+        // 手機版側邊欄開關
+        window.toggleSidebar = function() {
+            const sidebar = document.getElementById('ruili-sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            if (sidebar) {
+                sidebar.classList.toggle('-translate-x-full');
+            }
+            if (overlay) {
+                overlay.classList.toggle('show');
+            }
+        };
+
+        // 點擊半透明遮罩時自動收合側邊欄
+        document.getElementById('mobile-overlay')?.addEventListener('click', () => {
+            const sidebar = document.getElementById('ruili-sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            if (sidebar) sidebar.classList.add('-translate-x-full');
+            if (overlay) overlay.classList.remove('show');
+        });
 
         // 切換左側選單與右邊畫面
         window.switchModule = function(moduleKey, btnEl) {
@@ -311,13 +338,17 @@
             // 2. 更新右邊標題與內容
             const title = MODULE_TITLES[moduleKey] || '總部案件管理';
             const pageTitle = document.getElementById('page-title');
-            const mobileTitle = document.getElementById('mobile-page-title');
             const viewContent = document.getElementById('view-content');
 
             if (pageTitle) pageTitle.textContent = title;
-            if (mobileTitle) mobileTitle.textContent = title;
             if (viewContent) {
                 viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
+            }
+
+            // 3. 手機版點選選單後自動收合側邊欄
+            if (window.innerWidth < 768) {
+                document.getElementById('ruili-sidebar')?.classList.add('-translate-x-full');
+                document.getElementById('mobile-overlay')?.classList.remove('show');
             }
         };
 
