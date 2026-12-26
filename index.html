@@ -591,4 +591,145 @@
                 desc: document.getElementById('edit-case-desc').value.trim(),
                 note: document.getElementById('edit-case-note').value.trim(),
                 amount: Number(document.getElementById('edit-case-amount').value) || 0,
-                createdAt: new Date
+                createdAt: new Date().toISOString().split('T')[0]
+            };
+
+            const list = getHqEvalCases();
+            list.unshift(newCase);
+            setHqEvalCases(list);
+            window.closeAddCaseModal();
+            window.renderHqEvalView();
+        };
+
+        // 刪除單筆預覽案件
+        window.deleteHqEvalCase = function(id) {
+            if (!confirm('確定要刪除此筆評估案件嗎？')) return;
+            const list = getHqEvalCases().filter(item => item.id !== id);
+            setHqEvalCases(list);
+            window.renderHqEvalView();
+        };
+
+        // 渲染總部｜案件評估畫面
+        window.renderHqEvalView = function() {
+            const viewContent = document.getElementById('view-content');
+            if (!viewContent) return;
+            viewContent.classList.add('tools-mode');
+
+            const list = getHqEvalCases();
+
+            viewContent.innerHTML = `
+                <div class="space-y-4 w-full">
+                    <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between sm:items-center gap-3 shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-[#FAF3E6] text-[#C59B63] flex items-center justify-center text-base shrink-0">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-[#2C2A29] m-0">總部｜案件評估清單</h3>
+                                <p class="text-xs text-stone-400 m-0 mt-0.5">點擊右上角「＋ 新增案件評估」即可測試完整建檔欄位</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openAddCaseModal()" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap cursor-pointer self-end sm:self-auto">
+                            <i class="fa-solid fa-plus mr-1"></i>新增案件評估
+                        </button>
+                    </div>
+
+                    <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <div class="w-full overflow-x-auto border border-[#E5E2DC] rounded-xl">
+                            <table class="w-full text-left text-xs border-collapse min-w-[680px]">
+                                <thead>
+                                    <tr class="bg-[#F5F4F0] text-stone-500 border-b border-[#E5E2DC]">
+                                        <th class="p-3 font-bold w-24 whitespace-nowrap">建檔日期</th>
+                                        <th class="p-3 font-bold w-36 whitespace-nowrap">客戶名稱</th>
+                                        <th class="p-3 font-bold w-40 whitespace-nowrap">案件名稱</th>
+                                        <th class="p-3 font-bold w-32 whitespace-nowrap">服務項目</th>
+                                        <th class="p-3 font-bold whitespace-nowrap">地段地號 / 地址</th>
+                                        <th class="p-3 font-bold w-28 text-right whitespace-nowrap">預估金額</th>
+                                        <th class="p-3 font-bold w-14 text-center whitespace-nowrap">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-stone-100 bg-white">
+                                    ${list.length === 0 ? `
+                                        <tr>
+                                            <td colspan="7" class="py-10 text-center text-stone-400">
+                                                尚無案件評估資料，請點右上角「＋ 新增案件評估」試填看看。
+                                            </td>
+                                        </tr>
+                                    ` : list.map(item => `
+                                        <tr class="hover:bg-stone-50 transition">
+                                            <td class="p-3 font-mono text-stone-500 whitespace-nowrap">${escapeText(item.createdAt)}</td>
+                                            <td class="p-3 font-bold text-[#2C2A29] whitespace-nowrap">${escapeText(item.client)}</td>
+                                            <td class="p-3 text-stone-700">${escapeText(item.name)}</td>
+                                            <td class="p-3 text-stone-600">${escapeText(item.serviceDetail) || '-'}</td>
+                                            <td class="p-3 text-stone-600">
+                                                ${item.lands && item.lands.length ? `<div class="text-[11px] font-mono text-[#A67C42]">${item.lands.map(l => `${escapeText(l.section)} ${escapeText(l.no)}`).join('、')}</div>` : ''}
+                                                ${item.address ? `<div class="text-[11px] text-stone-400">${escapeText(item.address)}</div>` : (!item.lands?.length ? '-' : '')}
+                                            </td>
+                                            <td class="p-3 font-mono font-bold text-right text-emerald-700 whitespace-nowrap">NT$ ${Number(item.amount).toLocaleString()}</td>
+                                            <td class="p-3 text-center whitespace-nowrap">
+                                                <button type="button" onclick="deleteHqEvalCase(${item.id})" class="bg-transparent border-0 text-stone-400 hover:text-rose-600 p-1 cursor-pointer transition" title="刪除">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+
+        // 切換左側選單與右邊畫面
+        window.switchModule = function(moduleKey, btnEl) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-[#C59B63]', 'text-white', 'font-medium');
+                btn.classList.add('text-stone-300');
+            });
+            if (btnEl) {
+                btnEl.classList.add('active', 'bg-[#C59B63]', 'text-white', 'font-medium');
+                btnEl.classList.remove('text-stone-300');
+            }
+
+            const title = MODULE_TITLES[moduleKey] || '戰情室總覽';
+            const pageTitle = document.getElementById('page-title');
+            const viewContent = document.getElementById('view-content');
+
+            if (pageTitle) pageTitle.textContent = title;
+            if (viewContent) {
+                if (moduleKey === 'tools' && typeof window.renderToolsView === 'function') {
+                    viewContent.classList.add('tools-mode');
+                    viewContent.innerHTML = window.renderToolsView();
+                } else if (moduleKey === 'expenses' && typeof window.renderExpensesModule === 'function') {
+                    window.renderExpensesModule();
+                } else if (moduleKey === 'hq-eval' && typeof window.renderHqEvalView === 'function') {
+                    window.renderHqEvalView();
+                } else {
+                    viewContent.classList.remove('tools-mode');
+                    viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
+                }
+            }
+
+            if (window.innerWidth < 768) {
+                document.getElementById('ruili-sidebar')?.classList.add('-translate-x-full');
+                document.getElementById('mobile-overlay')?.classList.remove('show');
+            }
+        };
+
+        // 安全登出
+        window.handleLogout = async function() {
+            if (window.supabaseClient) {
+                await window.supabaseClient.auth.signOut();
+            }
+            window.location.reload();
+        };
+
+        // 頁面載入完成後，自動觸發一次預設顯示「戰情室總覽」
+        document.addEventListener('DOMContentLoaded', () => {
+            const firstBtn = document.querySelector('.nav-btn');
+            if (firstBtn) window.switchModule('war-room', firstBtn);
+        });
+    </script>
+</body>
+</html>
