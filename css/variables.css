@@ -1,15 +1,20 @@
-/**
- * 睿立集團系統｜全域變數與色號定義 (variables.css)
- * 統一管理所有溫潤極簡風之視覺色彩（香檳金版）
- */
 :root {
-    --ruili-bg: #F5F4F0;          /* 主背景色：頁面暖白底色 */
-    --ruili-card-bg: #FAF9F6;     /* 卡片底色 */
-    --ruili-brand: #C59B63;       /* 主品牌色：睿立主金色 */
-    --ruili-brand-hover: #B38952; /* 懸停深金 */
-    --ruili-sidebar: #242321;     /* 側邊欄底色：深炭黑 */
-    --ruili-dark: #2C2A29;        /* 標題列深黑 / 深色文字 */
-    --ruili-border: #E8E5DF;      /* 柔和邊框色 */
-    --ruili-matcha: #E9EDC9;      /* 輔助標籤色：柔和抹茶綠 */
-    --ruili-pink: #EED7C5;        /* 輔助強調色：柔杏粉棕 */
+  /* 睿立集團品牌色系 */
+  --ruili-bg: #F5F4F0;
+  --ruili-card-bg: #FFFFFF;
+  --ruili-card-alt: #FAF9F6;
+  --ruili-brand: #C59B63;
+  --ruili-brand-hover: #B38952;
+  --ruili-sidebar: #242321;
+  --ruili-dark: #2C2A29;
+  --ruili-border: #E5E2DC;
+  --ruili-border-soft: #E8E5DF;
+  --ruili-text: #292524;
+  --ruili-text-muted: #78716C;
+
+  /* 尺寸與圓角 */
+  --sidebar-width: 14rem; /* 對應 Tailwind w-56 (224px) */
+  --radius-card: 12px;
+  --radius-btn: 8px;
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.02);
 }
