@@ -188,32 +188,37 @@
 
         vc.innerHTML = `
             <div class="space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E2DC]">
-                    <h2 class="text-base font-bold text-[#2C2A29] m-0">案件評估表</h2>
-                    <div class="flex items-center gap-2">
-                        <input id="eval-search" oninput="window.filterEvalList()" placeholder="搜尋案件..." class="px-3 py-1.5 border border-[#E5E2DC] rounded-xl text-xs bg-white focus:outline-none focus:border-[#C59B63]">
-                        <button type="button" onclick="window.openEvalSheetModal()" class="px-4 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+                <!-- 頂部工具列（手機版上下兩排、電腦版左右並排） -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 border-b border-[#E5E2DC]">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <h2 class="text-base font-bold text-[#2C2A29] m-0 whitespace-nowrap">案件評估表</h2>
+                        <span class="px-2 py-0.5 bg-[#F5F4F0] text-stone-600 rounded-full text-[11px] font-bold whitespace-nowrap">${list.length} 筆</span>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <input id="eval-search" oninput="window.filterEvalList()" placeholder="搜尋案件..." class="flex-1 min-w-0 sm:w-64 px-3 py-1.5 border border-[#E5E2DC] rounded-xl text-xs bg-white focus:outline-none focus:border-[#C59B63]">
+                        <button type="button" onclick="window.openEvalSheetModal()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                             <i class="fa-solid fa-plus"></i><span>新增案件</span>
                         </button>
                     </div>
                 </div>
 
+                <!-- 列表區（手機版第一排文字、第二排按鈕） -->
                 <div id="eval-sheet-list" class="space-y-2.5">
                     ${list.length ? list.map(item => `
-                        <div class="eval-item p-4 rounded-xl border border-[#E5E2DC] bg-white hover:border-[#C59B63] transition flex items-center justify-between gap-3" data-name="${esc(item.caseName)}">
-                            <div class="min-w-0 flex-1">
+                        <div class="eval-item flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 py-3 rounded-xl border border-[#E5E2DC] bg-[#FAFAF8] hover:border-[#C59B63] transition" data-name="${esc(item.caseName)}">
+                            <div class="w-full min-w-0">
                                 <div class="font-bold text-sm text-[#2C2A29] truncate">${esc(item.caseName)}</div>
                                 <div class="text-xs text-[#C59B63] font-semibold mt-0.5">${esc(item.serviceItem || '未填服務項目')}</div>
                             </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button type="button" onclick="window.printEvalSheet('${item.id}')" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white rounded-lg text-xs font-bold cursor-pointer">
+                            <div class="flex items-center justify-end gap-1.5 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200/60">
+                                <button type="button" onclick="window.printEvalSheet('${item.id}')" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">
                                     <i class="fa-solid fa-file-pdf mr-1"></i>列印 / 匯出PDF
                                 </button>
-                                <button type="button" onclick="window.openEvalSheetModal('${item.id}')" class="px-3 py-1.5 bg-[#FAFAF8] hover:bg-stone-100 border border-[#E5E2DC] text-stone-700 rounded-lg text-xs font-bold cursor-pointer">編輯</button>
-                                <button type="button" onclick="window.deleteEvalSheet('${item.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 cursor-pointer"><i class="fa-regular fa-trash-can"></i></button>
+                                <button type="button" onclick="window.openEvalSheetModal('${item.id}')" class="px-3 py-1.5 bg-white hover:bg-stone-100 border border-[#E5E2DC] text-stone-700 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">編輯</button>
+                                <button type="button" onclick="window.deleteEvalSheet('${item.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 hover:bg-rose-50 border-0 bg-transparent rounded-lg cursor-pointer shrink-0" title="刪除"><i class="fa-regular fa-trash-can"></i></button>
                             </div>
                         </div>
-                    `).join('') : `<div class="py-12 text-center text-xs text-stone-400 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC]">目前尚無案件評估表紀錄，請點擊右上角「＋新增案件」開始建立。</div>`}
+                    `).join('') : `<div class="py-12 text-center text-xs text-stone-400 bg-[#FAFAF8] rounded-xl border border-dashed border-[#E5E2DC]">目前尚無案件評估表紀錄，請點擊右上角「＋新增案件」開始建立。</div>`}
                 </div>
             </div>
 
