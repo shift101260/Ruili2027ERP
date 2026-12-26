@@ -965,6 +965,7 @@
     <script src="js/tools.js"></script>
     <script src="js/expenses.js"></script>
     <script src="js/modules/case-management.js"></script>
+    <script src="js/modules/real-estate-cases.js"></script>
     <script src="js/modules/land-basic.js"></script>
     <script src="js/modules/registered-building.js"></script>
     <script src="js/modules/unregistered-building.js"></script>
@@ -1206,6 +1207,8 @@
                     window.renderCaseManagementView('FAILED', '仁武｜案件失敗');
                 } else if (moduleKey === 'all-cases' && typeof window.renderCaseEvalSheetView === 'function') {
                     window.renderCaseEvalSheetView();
+                } else if (moduleKey === 'real-estate-cases' && typeof window.renderRealEstateCasesView === 'function') {
+                    window.renderRealEstateCasesView();
                 } else {
                     viewContent.classList.remove('tools-mode');
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
