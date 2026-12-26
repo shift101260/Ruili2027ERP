@@ -1,10 +1,6 @@
 /**
  * 睿立集團 ERP｜案件評估表（封面 + 案件說明 + 照片 + 一鍵匯出 A4 PDF）
- * 對應文件：封面_3.docx / 案件說明_2.docx
- * 列印規則：
- *   第 1 頁：封面（僅顯示案件名稱、服務項目）
- *   第 2 頁：案件說明（保留所有欄位，空白亦顯示）
- *   第 3 頁起：上傳照片（每頁 2 張）
+ * 修正：改用 body 直屬 print 容器 + position: static，解決只印出第 1 頁的問題
  */
 (function () {
     const STORAGE_KEY = 'ruili_case_eval_sheets_v1';
@@ -24,22 +20,23 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // 注入 A4 列印 CSS（確保匯出 PDF 時零裁切、強制分頁）
+    // 注入 A4 列印 CSS（關鍵：列印時隱藏 body 其他子元素，只顯示 #eval-print-area 且為 static）
     function injectPrintStyle() {
-        if (document.getElementById('eval-sheet-print-style')) return;
-        const style = document.createElement('style');
-        style.id = 'eval-sheet-print-style';
+        let style = document.getElementById('eval-sheet-print-style');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 'eval-sheet-print-style';
+            document.head.appendChild(style);
+        }
         style.textContent = `
             .eval-a4-page {
                 width: 210mm;
-                height: 297mm;
+                height: 296mm;
                 background: #fff;
                 padding: 18mm 18mm;
                 box-sizing: border-box;
                 display: flex;
                 flex-direction: column;
-                box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-                margin: 0 auto 16px auto;
                 overflow: hidden;
             }
             .eval-vertical-title {
@@ -53,22 +50,29 @@
                 margin: 0;
             }
             @media print {
-                body * { visibility: hidden !important; }
-                #eval-print-area, #eval-print-area * { visibility: visible !important; }
-                #eval-print-area {
-                    display: block !important;
-                    position: fixed !important;
-                    left: 0 !important;
-                    top: 0 !important;
-                    width: 210mm !important;
-                    z-index: 99999 !important;
+                html, body {
+                    height: auto !important;
+                    overflow: visible !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
                     background: #fff !important;
+                    display: block !important;
+                }
+                body.eval-printing > *:not(#eval-print-area) {
+                    display: none !important;
+                }
+                body.eval-printing > #eval-print-area {
+                    display: block !important;
+                    position: static !important;
+                    width: 210mm !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
                 }
                 .eval-a4-page {
-                    box-shadow: none !important;
-                    margin: 0 !important;
                     page-break-after: always !important;
                     break-after: page !important;
+                    margin: 0 !important;
+                    box-shadow: none !important;
                 }
                 .eval-a4-page:last-child {
                     page-break-after: auto !important;
@@ -76,7 +80,6 @@
                 }
             }
         `;
-        document.head.appendChild(style);
     }
 
     let currentPhotos = [];
@@ -120,9 +123,6 @@
                     `).join('') : `<div class="py-12 text-center text-xs text-stone-400 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC]">目前尚無案件評估表紀錄，請點擊右上角「＋新增案件」開始建立。</div>`}
                 </div>
             </div>
-
-            <!-- 隱藏列印容器 -->
-            <div id="eval-print-area" class="hidden"></div>
 
             <!-- 新增/編輯彈窗 -->
             <div id="evalSheetModal" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
@@ -276,14 +276,22 @@
         window.renderCaseEvalSheetView();
     };
 
-    // 列印 / 匯出 A4 PDF
+    // 列印 / 匯出 A4 PDF（掛載到 body 直屬節點，確保多頁完整分頁）
     window.printEvalSheet = function (id) {
         const item = loadList().find(x => x.id === id);
         if (!item) return;
-        const area = document.getElementById('eval-print-area');
-        if (!area) return;
 
-        // 第 1 頁：封面（僅顯示 服務項目 與 案件名稱，無底部地址與日期）
+        let area = document.getElementById('eval-print-area');
+        if (!area) {
+            area = document.createElement('div');
+            area.id = 'eval-print-area';
+            area.style.display = 'none';
+            document.body.appendChild(area);
+        } else if (area.parentElement !== document.body) {
+            document.body.appendChild(area);
+        }
+
+        // 第 1 頁：封面（僅案件名稱 + 服務項目）
         let html = `
             <div class="eval-a4-page justify-between">
                 <div class="flex justify-end border-b-2 border-[#C59B63] pb-2 text-sm font-bold text-[#C59B63]">
@@ -297,7 +305,7 @@
                 <div class="h-6"></div>
             </div>
 
-            <!-- 第 2 頁：案件說明（完整保留所有欄位，沒打字也照常顯示） -->
+            <!-- 第 2 頁：案件說明（完整列出所有欄位，空白也顯示） -->
             <div class="eval-a4-page space-y-5">
                 <div class="border-b-2 border-[#C59B63] pb-2 text-base font-bold text-[#2C2A29]">
                     案件說明
@@ -356,10 +364,10 @@
         }
 
         area.innerHTML = html;
-        area.classList.remove('hidden');
+        document.body.classList.add('eval-printing');
         setTimeout(() => {
             window.print();
-            area.classList.add('hidden');
+            document.body.classList.remove('eval-printing');
         }, 150);
     };
 })();
