@@ -195,25 +195,25 @@
                 </div>
             </div>
             
-            <!-- 選單區 -->
-           <nav id="nav-menu" class="p-3 space-y-1 text-xs overflow-y-auto flex-1 custom-scrollbar">
+            <!-- 選單區（纖細俐落版） -->
+            <nav id="nav-menu" class="p-3 space-y-1 text-xs overflow-y-auto flex-1 custom-scrollbar">
                 <button onclick="switchModule('hq-cases', this)" class="nav-btn active w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg bg-[#C59B63] text-white font-medium transition">
                     <i class="fa-solid fa-layer-group w-4 text-center"></i>
                     <span>總部案件管理</span>
                 </button>
 
-                <button onclick="switchModule('hq-cases', this)" class="nav-btn active w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg bg-[#C59B63] text-white font-medium transition">
+                <button onclick="switchModule('renwu-cases', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
                     <i class="fa-solid fa-building-user w-4 text-center text-stone-400"></i>
                     <span>仁武案件管理</span>
                 </button>
 
                 <!-- 案件資料表（摺疊選單） -->
                 <div class="pt-1 pb-1">
-                    <button onclick="const el=document.getElementById('case-cat-list'); const ch=document.getElementById('case-cat-chevron'); el.classList.toggle('hidden'); ch.classList.toggle('rotate-90');" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-2 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
+                    <button onclick="const el=document.getElementById('case-cat-list'); const ch=document.getElementById('case-cat-chevron'); el.classList.toggle('hidden'); ch.classList.toggle('rotate-90');" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-1.5 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
                         <span>案件資料表</span>
                         <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200"></i>
                     </button>
-                    <div id="case-cat-list" class="hidden space-y-1 mt-1 pl-3 border-l border-stone-700/60 ml-4">
+                    <div id="case-cat-list" class="hidden space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
                         <button onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
                             <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件資料表</span>
                         </button>
@@ -226,17 +226,17 @@
                 <div class="border-t border-stone-800/80 my-2"></div>
 
                 <!-- 彩色圖示功能區 -->
-                <button onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                <button onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
                     <i class="fa-solid fa-toolbox w-4 text-center text-sky-400"></i>
                     <span>工具專區</span>
                 </button>
 
-                <button onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                <button onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
                     <i class="fa-solid fa-receipt w-4 text-center text-purple-400"></i>
                     <span>自填支出</span>
                 </button>
 
-                <button onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-3 px-3 py-2 rounded-xl hover:bg-stone-800/80 text-stone-300 transition">
+                <button onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
                     <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-amber-400"></i>
                     <span>試算專區</span>
                 </button>
