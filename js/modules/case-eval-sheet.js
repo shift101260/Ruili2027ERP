@@ -1,6 +1,6 @@
 /**
  * 睿立集團 ERP｜案件評估表（封面 + 案件說明 + 照片 + 一鍵匯出 A4 PDF）
- * 修正：改用 body 直屬 print 容器 + position: static，解決只印出第 1 頁的問題
+ * 風格：白金簡約質感（移除干擾雜線，升級表格與卡片排版）
  */
 (function () {
     const STORAGE_KEY = 'ruili_case_eval_sheets_v1';
@@ -20,7 +20,7 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // 注入 A4 列印 CSS（關鍵：列印時隱藏 body 其他子元素，只顯示 #eval-print-area 且為 static）
+    // 注入 A4 列印 CSS（白金質感 + 強制分頁）
     function injectPrintStyle() {
         let style = document.getElementById('eval-sheet-print-style');
         if (!style) {
@@ -33,17 +33,101 @@
                 width: 210mm;
                 height: 296mm;
                 background: #fff;
-                padding: 18mm 18mm;
+                padding: 16mm 18mm;
                 box-sizing: border-box;
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
+                position: relative;
+                font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
             }
             .eval-vertical-title {
                 writing-mode: vertical-rl;
                 text-orientation: upright;
-                letter-spacing: 0.35em;
-                line-height: 1.6;
+                letter-spacing: 0.4em;
+                line-height: 1.5;
+                font-weight: 700;
+                color: #2C2A29;
+                font-size: 56px;
+                text-align: center;
+            }
+            /* 封面四角極簡金色框線 */
+            .eval-cover-frame {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                border: 1.5px solid #E5DFD3;
+                padding: 14mm 12mm;
+                position: relative;
+            }
+            .eval-cover-frame::before {
+                content: "";
+                position: absolute;
+                inset: 4px;
+                border: 0.5px solid #C59B63;
+                opacity: 0.45;
+                pointer-events: none;
+            }
+            /* 說明表表格樣式 */
+            .eval-info-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13.5px;
+                color: #2C2A29;
+            }
+            .eval-info-table th {
+                width: 110px;
+                background: #F6F3ED;
+                color: #5C4B33;
+                font-weight: 700;
+                text-align: left;
+                padding: 9px 14px;
+                border: 1px solid #DFD9CE;
+                vertical-align: middle;
+                letter-spacing: 0.08em;
+            }
+            .eval-info-table td {
+                background: #fff;
+                padding: 9px 14px;
+                border: 1px solid #DFD9CE;
+                vertical-align: middle;
+                min-height: 22px;
+            }
+            .eval-block-card {
+                border: 1px solid #DFD9CE;
+                border-radius: 6px;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+            }
+            .eval-block-head {
+                background: #F6F3ED;
+                color: #5C4B33;
+                font-size: 13px;
+                font-weight: 700;
+                padding: 6px 14px;
+                border-bottom: 1px solid #DFD9CE;
+                letter-spacing: 0.08em;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .eval-block-head::before {
+                content: "";
+                width: 4px;
+                height: 12px;
+                background: #C59B63;
+                border-radius: 2px;
+                display: inline-block;
+            }
+            .eval-block-body {
+                padding: 10px 14px;
+                font-size: 13.5px;
+                line-height: 1.65;
+                color: #2C2A29;
+                white-space: pre-wrap;
+                min-height: 68px;
+                background: #fff;
             }
             @page {
                 size: A4 portrait;
@@ -57,6 +141,8 @@
                     padding: 0 !important;
                     background: #fff !important;
                     display: block !important;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
                 }
                 body.eval-printing > *:not(#eval-print-area) {
                     display: none !important;
@@ -120,7 +206,7 @@
                                 <button type="button" onclick="window.deleteEvalSheet('${item.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 cursor-pointer"><i class="fa-regular fa-trash-can"></i></button>
                             </div>
                         </div>
-                    `).join('') : `<div class="py-12 text-center text-xs text-stone-400 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC]">目前尚無案件評估表紀錄，請點擊右上角「新增案件」開始建立。</div>`}
+                    `).join('') : `<div class="py-12 text-center text-xs text-stone-400 bg-[#FAFAF8] rounded-xl border border-[#E5E2DC]">目前尚無案件評估表紀錄，請點擊右上角「＋新增案件」開始建立。</div>`}
                 </div>
             </div>
 
@@ -276,7 +362,7 @@
         window.renderCaseEvalSheetView();
     };
 
-    // 列印 / 匯出 A4 PDF（掛載到 body 直屬節點，確保多頁完整分頁）
+    // 列印 / 匯出 A4 PDF
     window.printEvalSheet = function (id) {
         const item = loadList().find(x => x.id === id);
         if (!item) return;
@@ -291,55 +377,80 @@
             document.body.appendChild(area);
         }
 
-        // 第 1 頁：封面（僅案件名稱 + 服務項目）
+        // 第 1 頁：美編封面（白金雙層框線＋直式無雜線大標題＋右上角服務項目膠囊）
         let html = `
-            <div class="eval-a4-page justify-between">
-                <div class="flex justify-end border-b-2 border-[#C59B63] pb-2 text-sm font-bold text-[#C59B63]">
-                    <span>${esc(item.serviceItem)}</span>
-                </div>
-                <div class="flex-1 flex items-center justify-center py-8">
-                    <div class="border-r-2 border-l-2 border-[#E5E2DC] px-14 py-10">
-                        <div class="eval-vertical-title text-[52px] font-bold text-[#2C2A29]">${esc(item.caseName)}</div>
+            <div class="eval-a4-page">
+                <div class="eval-cover-frame">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #C59B63; padding-bottom:12px;">
+                        <span style="font-size:12px; font-weight:700; letter-spacing:0.2em; color:#C59B63;">睿立集團</span>
+                        ${item.serviceItem ? `<span style="background:#C59B63; color:#fff; font-size:12px; font-weight:700; padding:4px 14px; border-radius:999px; letter-spacing:0.1em;">${esc(item.serviceItem)}</span>` : `<span></span>`}
                     </div>
+
+                    <div style="flex:1; display:flex; align-items:center; justify-content:center; padding:24px 0;">
+                        <div class="eval-vertical-title">${esc(item.caseName)}</div>
+                    </div>
+
+                    <div style="border-top:1px solid #E5DFD3; padding-top:10px; height:20px;"></div>
                 </div>
-                <div class="h-6"></div>
             </div>
 
-            <!-- 第 2 頁：案件說明（完整列出所有欄位，空白也顯示） -->
-            <div class="eval-a4-page space-y-5">
-                <div class="border-b-2 border-[#C59B63] pb-2 text-base font-bold text-[#2C2A29]">
-                    案件說明
+            <!-- 第 2 頁：案件說明（表格＋卡片式美編，空白欄位亦完整顯示） -->
+            <div class="eval-a4-page" style="gap:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
+                    <div>
+                        <div style="font-size:18px; font-weight:700; color:#2C2A29; letter-spacing:0.15em;">案件說明</div>
+                    </div>
+                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.15em;">睿立集團</div>
                 </div>
-                <div class="space-y-4 text-[15px] leading-relaxed text-[#2C2A29]">
-                    <div><strong>建檔日期：</strong>${esc(item.date)}</div>
-                    <div><strong>案件名稱：</strong>${esc(item.caseName)}</div>
-                    <div><strong>服務項目：</strong>${esc(item.serviceItem)}</div>
-                    <div><strong>案件地址：</strong>${esc(item.address)}</div>
-                    <div><strong>地段地號：</strong>${esc(item.landNo)}</div>
 
-                    <div class="pt-3 border-t border-stone-200 min-h-[75px]">
-                        <strong>案件說明：</strong>
-                        <div class="mt-1 whitespace-pre-wrap">${esc(item.desc)}</div>
-                    </div>
+                <table class="eval-info-table">
+                    <tr>
+                        <th>建檔日期</th>
+                        <td style="font-family:monospace;">${esc(item.date)}</td>
+                    </tr>
+                    <tr>
+                        <th>案件名稱</th>
+                        <td style="font-weight:700;">${esc(item.caseName)}</td>
+                    </tr>
+                    <tr>
+                        <th>服務項目</th>
+                        <td>${esc(item.serviceItem)}</td>
+                    </tr>
+                    <tr>
+                        <th>案件地址</th>
+                        <td>${esc(item.address)}</td>
+                    </tr>
+                    <tr>
+                        <th>地段地號</th>
+                        <td>${esc(item.landNo)}</td>
+                    </tr>
+                </table>
 
-                    <div class="pt-3 border-t border-stone-200 min-h-[75px]">
-                        <strong>客戶請求：</strong>
-                        <div class="mt-1 whitespace-pre-wrap">${esc(item.request)}</div>
-                    </div>
-
-                    <div class="pt-3 border-t border-stone-200 min-h-[75px]">
-                        <strong>案件回覆：</strong>
-                        <div class="mt-1 whitespace-pre-wrap">${esc(item.reply)}</div>
-                    </div>
-
-                    <div class="pt-3 border-t border-stone-200">
-                        <strong>案件報價：</strong>${esc(item.quote)}
-                    </div>
-
-                    <div class="pt-3 border-t border-stone-200">
-                        <strong>照片</strong>
-                    </div>
+                <div class="eval-block-card" style="flex:1; min-height:0;">
+                    <div class="eval-block-head">案件說明</div>
+                    <div class="eval-block-body" style="flex:1;">${esc(item.desc)}</div>
                 </div>
+
+                <div class="eval-block-card" style="flex:1; min-height:0;">
+                    <div class="eval-block-head">客戶請求</div>
+                    <div class="eval-block-body" style="flex:1;">${esc(item.request)}</div>
+                </div>
+
+                <div class="eval-block-card" style="flex:1; min-height:0;">
+                    <div class="eval-block-head">案件回覆</div>
+                    <div class="eval-block-body" style="flex:1;">${esc(item.reply)}</div>
+                </div>
+
+                <table class="eval-info-table">
+                    <tr>
+                        <th>案件報價</th>
+                        <td style="font-weight:700; color:#8A6838;">${esc(item.quote)}</td>
+                    </tr>
+                    <tr>
+                        <th>照片</th>
+                        <td style="color:#78716c; font-size:12px;">${(item.photos && item.photos.length) ? `共 ${item.photos.length} 張，詳見後頁` : ''}</td>
+                    </tr>
+                </table>
             </div>
         `;
 
@@ -348,14 +459,15 @@
         for (let i = 0; i < photos.length; i += 2) {
             const pair = photos.slice(i, i + 2);
             html += `
-                <div class="eval-a4-page justify-between">
-                    <div class="border-b border-stone-300 pb-2 text-xs font-bold text-stone-600">
-                        ${esc(item.caseName)} ｜ 照片
+                <div class="eval-a4-page" style="gap:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
+                        <div style="font-size:15px; font-weight:700; color:#2C2A29; letter-spacing:0.1em;">${esc(item.caseName)} ｜ 現勘照片</div>
+                        <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.15em;">睿立集團</div>
                     </div>
-                    <div class="flex-1 flex flex-col justify-center gap-6 py-4 min-h-0">
+                    <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; min-height:0;">
                         ${pair.map(src => `
-                            <div class="flex-1 min-h-0 flex items-center justify-center border border-stone-200 rounded-xl p-2">
-                                <img src="${src}" class="max-w-full max-h-full object-contain">
+                            <div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; border:1px solid #DFD9CE; border-radius:8px; padding:10px; background:#FAFAF8;">
+                                <img src="${src}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:4px;">
                             </div>
                         `).join('')}
                     </div>
