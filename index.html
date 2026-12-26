@@ -147,7 +147,7 @@
             padding: 0.75rem 1.25rem;
             margin-bottom: 0.75rem;
         }
-        /* 工具專區卡片外層透明，讓每張圓角白卡浮在米色背景上，跟截圖一樣乾淨大氣 */
+        /* 工具專區與自填支出卡片外層透明，讓每張圓角白卡浮在米色背景上 */
         .card-frame.tools-mode {
             background: transparent;
             border: none;
@@ -354,6 +354,7 @@
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/tools.js"></script>
+    <script src="js/expenses.js"></script>
     <script>
         // 側邊欄模組對照表
         const MODULE_TITLES = {
@@ -420,6 +421,8 @@
                 if (moduleKey === 'tools' && typeof window.renderToolsView === 'function') {
                     viewContent.classList.add('tools-mode');
                     viewContent.innerHTML = window.renderToolsView();
+                } else if (moduleKey === 'expenses' && typeof window.renderExpensesModule === 'function') {
+                    window.renderExpensesModule();
                 } else {
                     viewContent.classList.remove('tools-mode');
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
