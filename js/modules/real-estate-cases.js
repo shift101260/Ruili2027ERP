@@ -26,16 +26,16 @@
         const cases = loadCases();
         viewContent.innerHTML = `
             <div class="space-y-4">
-                <!-- 頂部工具列 -->
-                <div class="flex items-center justify-between gap-3 pb-3 border-b border-[#E5E2DC]">
-                    <div class="flex items-center gap-2">
+                <!-- 頂部工具列（手機版上下兩排、電腦版左右並排） -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 border-b border-[#E5E2DC]">
+                    <div class="flex items-center gap-2 shrink-0">
                         <i class="fa-solid fa-house-chimney text-[#C59B63] text-base"></i>
-                        <h2 class="text-base font-bold text-[#2C2A29] m-0">不動產買賣案件資料表</h2>
-                        <span class="px-2 py-0.5 bg-[#F5F4F0] text-stone-600 rounded-full text-[11px] font-bold">${cases.length} 筆</span>
+                        <h2 class="text-base font-bold text-[#2C2A29] m-0 whitespace-nowrap">不動產買賣案件資料表</h2>
+                        <span class="px-2 py-0.5 bg-[#F5F4F0] text-stone-600 rounded-full text-[11px] font-bold whitespace-nowrap">${cases.length} 筆</span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <input type="text" id="re-search-input" oninput="window.filterRealEstateList(this.value)" placeholder="搜尋案件名稱 / 地址 / 地號..." class="px-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs w-48 sm:w-64 focus:outline-none focus:border-[#C59B63]">
-                        <button type="button" onclick="window.openRealEstateModal()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <input type="text" id="re-search-input" oninput="window.filterRealEstateList(this.value)" placeholder="搜尋案件名稱 / 地址 / 地號..." class="flex-1 min-w-0 sm:w-64 px-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                        <button type="button" onclick="window.openRealEstateModal()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                             <i class="fa-solid fa-plus"></i><span>新增現勘紀錄</span>
                         </button>
                     </div>
@@ -182,11 +182,11 @@
 
     function renderListHtml(list) {
         if (!list.length) {
-            return `<div class="text-center py-10 text-stone-400 text-xs bg-[#FAFAF8] border border-dashed border-[#E5E2DC] rounded-xl">尚無不動產買賣案件紀錄，點擊右上角「新增現勘紀錄」開始建立。</div>`;
+            return `<div class="text-center py-10 text-stone-400 text-xs bg-[#FAFAF8] border border-dashed border-[#E5E2DC] rounded-xl">尚無不動產買賣案件紀錄，點擊「新增現勘紀錄」開始建立。</div>`;
         }
         return list.map(item => `
-            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#FAFAF8] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl transition">
-                <div class="min-w-0 flex-1">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 py-3 bg-[#FAFAF8] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl transition">
+                <div class="w-full min-w-0">
                     <div class="font-bold text-sm text-[#2C2A29] truncate">${item.name || '未命名案件'}</div>
                     <div class="text-[11px] text-stone-500 mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
                         ${item.totalPrice ? `<span>總價：<strong class="text-stone-700">${item.totalPrice}</strong></span>` : ''}
@@ -195,11 +195,11 @@
                         ${item.landNo ? `<span>地號：${item.landNo}</span>` : ''}
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="window.openRealEstateModal('${item.id}')" class="px-3 py-1.5 bg-white hover:bg-[#FAF3E6] border border-stone-200 hover:border-[#C59B63] rounded-lg text-xs font-bold text-stone-700 cursor-pointer">
+                <div class="flex items-center justify-end gap-1.5 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200/60">
+                    <button type="button" onclick="window.openRealEstateModal('${item.id}')" class="px-3 py-1.5 bg-white hover:bg-[#FAF3E6] border border-stone-200 hover:border-[#C59B63] rounded-lg text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap">
                         編輯 / 檢視
                     </button>
-                    <button type="button" onclick="window.deleteRealEstateCase('${item.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 hover:bg-rose-50 border-0 bg-transparent rounded-lg cursor-pointer" title="刪除">
+                    <button type="button" onclick="window.deleteRealEstateCase('${item.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 hover:bg-rose-50 border-0 bg-transparent rounded-lg cursor-pointer shrink-0" title="刪除">
                         <i class="fa-regular fa-trash-can"></i>
                     </button>
                 </div>
