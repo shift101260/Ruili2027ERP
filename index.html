@@ -281,8 +281,58 @@
     </main>
 
     <!-- 載入 Supabase SDK 與設定檔 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
+    <script>
+        // 側邊欄模組對照表
+        const MODULE_TITLES = {
+            'hq-cases': '總部案件管理',
+            'renwu-cases': '仁武案件管理',
+            'all-cases': '案件資料表',
+            'real-estate-cases': '不動產買賣案件',
+            'tools': '工具專區',
+            'expenses': '自填支出',
+            'calculator': '試算專區'
+        };
+
+        // 切換左側選單與右邊畫面
+        window.switchModule = function(moduleKey, btnEl) {
+            // 1. 更新左側按鈕金色選中狀態
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-[#C59B63]', 'text-white', 'font-medium');
+                btn.classList.add('text-stone-300');
+            });
+            if (btnEl) {
+                btnEl.classList.add('active', 'bg-[#C59B63]', 'text-white', 'font-medium');
+                btnEl.classList.remove('text-stone-300');
+            }
+
+            // 2. 更新右邊標題與內容
+            const title = MODULE_TITLES[moduleKey] || '總部案件管理';
+            const pageTitle = document.getElementById('page-title');
+            const mobileTitle = document.getElementById('mobile-page-title');
+            const viewContent = document.getElementById('view-content');
+
+            if (pageTitle) pageTitle.textContent = title;
+            if (mobileTitle) mobileTitle.textContent = title;
+            if (viewContent) {
+                viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${title}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
+            }
+        };
+
+        // 安全登出
+        window.handleLogout = async function() {
+            if (window.supabaseClient) {
+                await window.supabaseClient.auth.signOut();
+            }
+            window.location.reload();
+        };
+
+        // 頁面載入完成後，自動觸發一次預設顯示「總部案件管理」
+        document.addEventListener('DOMContentLoaded', () => {
+            const firstBtn = document.querySelector('.nav-btn');
+            if (firstBtn) window.switchModule('hq-cases', firstBtn);
+        });
+    </script>
 </body>
 </html>
