@@ -1,197 +1,1295 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="utf-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>睿立集團 ERP</title>
+    <title>睿立集團｜ERP 管理系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/variables.css">
     <link rel="stylesheet" href="css/layout.css">
+    <script src="js/modules/case-eval-sheet.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ruili: {
+                            bg: '#F5F4F0',
+                            cardBg: '#FFFFFF',
+                            brand: '#C59B63',
+                            brandHover: '#B38952',
+                            sidebar: '#242321',
+                            dark: '#2C2A29',
+                            border: '#E5E2DC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        body { font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; background: #F5F4F0; color: #2C2A29; }
-        .nav-item.active { background: #C59B63; color: #FFFFFF; }
-        .branch-tab.active { background: #C59B63; color: #FFFFFF; }
-        #ruili-sidebar.mobile-open { transform: translateX(0); }
-        #mobile-overlay.show { display: block; }
-        @media print {
-            body.eval-printing #ruili-sidebar,
-            body.eval-printing #mobile-overlay,
-            body.eval-printing #login-screen,
-            body.eval-printing header { display: none !important; }
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: var(--ruili-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 1rem;
+        }
+        .login-card {
+            background-color: var(--ruili-card-bg);
+            border: 1px solid var(--ruili-border);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 420px;
+            padding: 2rem;
+            box-shadow: 0 12px 30px rgba(44, 42, 41, 0.08);
+        }
+        .login-title {
+            text-align: center;
+            color: var(--ruili-dark);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0 0 0.25rem;
+        }
+        .login-subtitle {
+            text-align: center;
+            color: #6b6661;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        .branch-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--ruili-bg);
+            padding: 0.3rem;
+            border-radius: 10px;
+            border: 1px solid var(--ruili-border);
+        }
+        .branch-tab {
+            border: none;
+            background: transparent;
+            padding: 0.65rem 0.5rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #6b6661;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .branch-tab.active {
+            background-color: var(--ruili-dark);
+            color: #ffffff;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--ruili-dark);
+            margin-bottom: 0.35rem;
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.7rem 0.9rem;
+            border: 1px solid var(--ruili-border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: #ffffff;
+            color: var(--ruili-dark);
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--ruili-brand);
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--ruili-brand);
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: var(--ruili-brand-hover);
+        }
+        .login-error {
+            color: #b91c1c;
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+            text-align: center;
+            min-height: 1.2em;
+        }
+        .mobile-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 45;
+        }
+        .mobile-overlay.show {
+            display: block;
+        }
+        .card-frame {
+            background: var(--ruili-card-bg);
+            border: 1px solid var(--ruili-border);
+            border-radius: 12px;
+            padding: 0.75rem 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+        .card-frame.tools-mode {
+            background: transparent;
+            border: none;
+            padding: 0.25rem 0;
+            box-shadow: none;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .modal-tab-btn {
+            padding: 0.75rem 1.25rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #78716c;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .modal-tab-btn:hover {
+            color: #2C2A29;
+        }
+        .modal-tab-btn.active {
+            color: #C59B63;
+            border-bottom-color: #C59B63;
+        }
+        /* 讓案件列表頂部工具列按鈕強制維持同一排不換行 */
+        #view-content .flex-wrap {
+            flex-wrap: nowrap !important;
+            overflow-x: auto;
+        }
+        #view-content button,
+        #view-content select {
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        /* 隱藏多餘副標題說明文字 */
+        #view-content > div > div > div > p,
+        .case-header-desc {
+            display: none !important;
+        }
+        /* 所有欄位完整展開，不因字數多變成內部滾輪 */
+        #editCaseModal textarea,
+        #view-content textarea,
+        .auto-expand-field {
+            overflow: hidden !important;
+            resize: none !important;
+            max-height: none !important;
+            height: auto;
+            field-sizing: content;
+            white-space: pre-wrap !important;
+            word-break: break-word !important;
+        }
+        #editCaseModal .truncate,
+        #view-content .truncate {
+            overflow: visible !important;
+            text-overflow: clip !important;
+            white-space: normal !important;
+            word-break: break-word !important;
         }
     </style>
 </head>
-<body class="h-screen overflow-hidden flex bg-[#F5F4F0]">
+<body class="bg-[#F5F4F0] text-stone-800" style="display: flex; flex-direction: row; height: 100vh; overflow: hidden; margin: 0;">
 
-    <!-- 登入畫面 -->
-    <div id="login-screen" class="fixed inset-0 z-[100] bg-[#242321] flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-[#FAF8F4] border border-[#E5E2DC] rounded-2xl p-6 shadow-2xl space-y-4">
-            <div class="text-center">
-                <div class="text-xs font-bold tracking-[0.25em] text-[#C59B63]">RUILI GROUP</div>
-                <h1 class="text-xl font-bold text-[#2C2A29] mt-1">睿立集團 ERP 登入</h1>
+    <!-- 1. 登入畫面 -->
+    <div id="login-screen" class="login-overlay">
+        <div class="login-card">
+            <h1 class="login-title">睿立集團 ERP 系統</h1>
+            <p class="login-subtitle">請選擇分部入口並登入帳號</p>
+
+            <div class="branch-tabs">
+                <button type="button" class="branch-tab active" data-branch="hq">高雄總公司</button>
+                <button type="button" class="branch-tab" data-branch="renwu">仁武直營店</button>
             </div>
-            <div class="grid grid-cols-2 gap-2 bg-[#ECE8E0] p-1 rounded-xl">
-                <button type="button" class="branch-tab active py-2 rounded-lg text-xs font-bold border-0 cursor-pointer" data-branch="hq">高雄總公司</button>
-                <button type="button" class="branch-tab py-2 rounded-lg text-xs font-bold border-0 cursor-pointer" data-branch="renwu">仁武直營店</button>
-            </div>
-            <form id="login-form" class="space-y-3">
-                <input id="login-email" type="email" required placeholder="帳號 (Email)" class="w-full px-3.5 py-2.5 border border-[#E5E2DC] rounded-xl text-xs bg-white">
-                <input id="login-password" type="password" required placeholder="密碼" class="w-full px-3.5 py-2.5 border border-[#E5E2DC] rounded-xl text-xs bg-white">
-                <div id="login-error" class="text-xs text-rose-600 min-h-[18px]"></div>
-                <button id="login-submit-btn" type="submit" class="w-full py-2.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">登入高雄總公司</button>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-email">登入帳號 (Email)</label>
+                    <input type="email" id="login-email" class="form-input" placeholder="name@yuanyeh.com.tw" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">密碼</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="請輸入密碼" required autocomplete="current-password">
+                </div>
+                <button type="submit" id="login-submit-btn" class="btn-primary">登入高雄總公司</button>
+                <div id="login-error" class="login-error"></div>
             </form>
+
+            <div class="mt-6 pt-4 border-t border-[#E5E2DC]">
+                <p class="text-center text-[10px] tracking-widest text-stone-400 mb-3">集團旗下品牌</p>
+                <div class="flex items-center justify-center gap-4">
+                    <img src="logo-ruili.png" alt="睿立資產顧問" class="h-9 w-auto object-contain">
+                    <img src="logo-yuanyeh.png" alt="元業綠能驗證" class="h-9 w-auto object-contain">
+                    <img src="logo-tianliang.png" alt="天梁不動產" class="h-9 w-auto object-contain">
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- 遮罩 -->
-    <div id="mobile-overlay" class="hidden fixed inset-0 z-40 bg-black/50 lg:hidden"></div>
+    <!-- 2. 手機版側邊欄遮罩 -->
+    <div id="mobile-overlay" class="mobile-overlay"></div>
 
-    <!-- 側邊欄 -->
-    <aside id="ruili-sidebar" class="hidden fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#242321] text-stone-200 flex flex-col justify-between p-4 transition-transform -translate-x-full lg:translate-x-0 shrink-0">
-        <div class="space-y-4">
-            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+    <!-- 3. 左側邊欄 -->
+    <aside id="ruili-sidebar" class="ruili-sidebar text-stone-300 flex flex-col justify-between h-screen shrink-0 fixed md:static top-0 left-0 z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out" style="width: 240px; min-width: 240px; background-color: #242321;">
+        <div class="flex-1 flex flex-col min-h-0">
+            <div class="p-4 border-b border-stone-800/80 flex items-center space-x-3 shrink-0">
+                <div class="btn-gold w-9 h-9 rounded-xl flex items-center justify-center font-bold text-base shadow-sm text-white bg-[#C59B63]">睿</div>
                 <div>
-                    <div class="text-sm font-bold text-white">睿立集團 ERP</div>
-                    <div id="current-branch-badge" class="text-[11px] text-[#C59B63] font-bold mt-0.5">高雄總公司</div>
+                    <h1 class="text-white font-semibold tracking-wider text-sm leading-tight">睿立集團</h1>
+                    <p class="text-[10px] text-stone-400 tracking-wider mt-0.5">RUILI Group ERP</p>
                 </div>
-                <button id="logout-btn" type="button" class="px-2.5 py-1 text-[11px] rounded-lg bg-white/10 hover:bg-white/20 text-white border-0 cursor-pointer">登出</button>
             </div>
-            <nav class="space-y-1 text-xs">
-                <button type="button" class="nav-item active w-full text-left px-3 py-2.5 rounded-xl border-0 bg-transparent text-stone-200 cursor-pointer" data-view="war-room">戰情室總覽</button>
-                <button type="button" class="nav-item w-full text-left px-3 py-2.5 rounded-xl border-0 bg-transparent text-stone-200 cursor-pointer" data-view="hq-eval">案件評估表</button>
-                <button type="button" class="nav-item w-full text-left px-3 py-2.5 rounded-xl border-0 bg-transparent text-stone-200 cursor-pointer" data-view="hq-cases">案件管理</button>
-                <button type="button" class="nav-item w-full text-left px-3 py-2.5 rounded-xl border-0 bg-transparent text-stone-200 cursor-pointer" data-view="expenses">支出管理</button>
-                <button type="button" class="nav-item w-full text-left px-3 py-2.5 rounded-xl border-0 bg-transparent text-stone-200 cursor-pointer" data-view="tools">查詢工具箱</button>
+            
+            <nav id="nav-menu" class="p-3 space-y-1 text-xs overflow-y-auto flex-1 custom-scrollbar">
+                <button onclick="switchModule('war-room', this)" class="nav-btn active w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg bg-[#C59B63] text-white font-medium transition">
+                    <i class="fa-solid fa-chart-line w-4 text-center"></i>
+                    <span>戰情室總覽</span>
+                </button>
+
+                <!-- 總部案件管理 -->
+                <div class="pt-0.5 pb-0.5">
+                    <button onclick="toggleMenu('hq-cat-list', 'hq-cat-chevron')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition cursor-pointer bg-transparent border-0">
+                        <span class="flex items-center space-x-2.5">
+                            <i class="fa-solid fa-layer-group w-4 text-center text-stone-400"></i>
+                            <span>總部案件管理</span>
+                        </span>
+                        <i id="hq-cat-chevron" class="fa-solid fa-chevron-right text-[10px] text-stone-400 transition-transform duration-200"></i>
+                    </button>
+                    <div id="hq-cat-list" class="hidden space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
+                        <button onclick="switchModule('hq-eval', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-clipboard-check w-3.5 text-center"></i><span>案件評估</span>
+                        </button>
+                        <button onclick="switchModule('hq-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>簽約案件</span>
+                        </button>
+                        <button onclick="switchModule('hq-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-check w-3.5 text-center"></i><span>結案中心</span>
+                        </button>
+                        <button onclick="switchModule('hq-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
+                        </button>
+                        <button onclick="switchModule('hq-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-box-archive w-3.5 text-center"></i><span>案件失敗</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 仁武案件管理 -->
+                <div class="pt-0.5 pb-0.5">
+                    <button onclick="toggleMenu('renwu-cat-list', 'renwu-cat-chevron')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition cursor-pointer bg-transparent border-0">
+                        <span class="flex items-center space-x-2.5">
+                            <i class="fa-solid fa-building-user w-4 text-center text-stone-400"></i>
+                            <span>仁武案件管理</span>
+                        </span>
+                        <i id="renwu-cat-chevron" class="fa-solid fa-chevron-right text-[10px] text-stone-400 transition-transform duration-200"></i>
+                    </button>
+                    <div id="renwu-cat-list" class="hidden space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
+                        <button onclick="switchModule('renwu-eval', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-clipboard-check w-3.5 text-center"></i><span>案件評估</span>
+                        </button>
+                        <button onclick="switchModule('renwu-signed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-file-signature w-3.5 text-center"></i><span>簽約案件</span>
+                        </button>
+                        <button onclick="switchModule('renwu-closed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-check w-3.5 text-center"></i><span>結案中心</span>
+                        </button>
+                        <button onclick="switchModule('renwu-trash', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-circle-xmark w-3.5 text-center"></i><span>廢件專區</span>
+                        </button>
+                        <button onclick="switchModule('renwu-failed', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-box-archive w-3.5 text-center"></i><span>案件失敗</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 案件資料表 -->
+                <div class="pt-1 pb-1">
+                    <button onclick="toggleMenu('case-cat-list', 'case-cat-chevron')" class="w-full flex items-center justify-between text-[11px] font-medium tracking-wider text-stone-400 px-3 py-1.5 hover:text-stone-200 transition cursor-pointer bg-transparent border-0">
+                        <span>案件資料表</span>
+                        <i id="case-cat-chevron" class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200 rotate-90"></i>
+                    </button>
+                    <div id="case-cat-list" class="space-y-0.5 mt-1 pl-3 border-l border-stone-700/60 ml-4">
+                        <button onclick="switchModule('all-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件評估表</span>
+                        </button>
+                        <button onclick="switchModule('real-estate-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-house-chimney w-3.5 text-center"></i><span>不動產買賣案件</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border-t border-stone-800/80 my-2"></div>
+
+                <button onclick="switchModule('tools', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-toolbox w-4 text-center text-sky-400"></i>
+                    <span>工具專區</span>
+                </button>
+
+                <button onclick="switchModule('expenses', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-receipt w-4 text-center text-purple-400"></i>
+                    <span>自填支出</span>
+                </button>
+
+                <button onclick="switchModule('calculator', this)" class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-stone-800/80 text-stone-300 transition">
+                    <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-amber-400"></i>
+                    <span>試算專區</span>
+                </button>
             </nav>
         </div>
-        <div id="user-display" class="text-[11px] text-stone-400 truncate border-t border-white/10 pt-3"></div>
+
+        <div class="p-3 border-t border-stone-800/80 bg-[#242321] shrink-0 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] text-stone-400 px-1">
+                <span class="truncate" id="user-email-display">ruili1101108@gmail.com</span>
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0 ml-2" title="系統連線中"></span>
+            </div>
+            <button onclick="handleLogout()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
+                安全登出
+            </button>
+        </div>
     </aside>
 
-    <!-- 主內容 -->
-    <main id="ruili-main" class="hidden flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        <header class="h-14 bg-white border-b border-[#E5E2DC] px-4 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-2.5">
-                <button id="mobile-menu-btn" type="button" class="lg:hidden w-9 h-9 rounded-lg border border-[#E5E2DC] bg-white text-stone-700 cursor-pointer">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-                <h2 id="page-title" class="text-sm font-bold text-[#2C2A29] m-0">戰情室總覽</h2>
-                <span id="mobile-page-title" class="hidden">戰情室總覽</span>
+    <!-- 4. 主畫面區域（已移除重複的頂部標題列） -->
+    <main id="ruili-main" class="ruili-main flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
+        <div class="mobile-header-bar md:hidden flex items-center justify-between px-4 py-2.5 bg-[#242321] text-white border-b border-stone-800 shrink-0">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs text-white bg-[#C59B63]">睿</div>
+                <div>
+                    <div class="text-xs font-semibold tracking-wider leading-tight">睿立集團</div>
+                    <div class="text-[9px] text-stone-400 tracking-wider">RUILI Group ERP</div>
+                </div>
             </div>
-        </header>
-        <section id="view-content" class="flex-1 overflow-y-auto p-4 sm:p-6"></section>
+            <button onclick="toggleSidebar()" class="text-stone-300 hover:text-white p-1.5 cursor-pointer bg-transparent border-0" aria-label="開啟選單">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </div>
+
+        <div class="ruili-container p-4 md:p-6 max-w-7xl w-full mx-auto">
+            <section id="view-content" class="card-frame block" style="font-size:0.875rem;">
+                <p style="margin:0; color:#6b6661;">系統已連線至安全驗證環境，請選擇左側功能開始操作。</p>
+            </section>
+        </div>
     </main>
 
-    <script src="js/auth.js"></script>
-    <script src="js/tools.js"></script>
-    <script src="expenses.js"></script>
-    <script src="js/modules/case-management.js"></script>
-    <script src="js/modules/case-eval-sheet.js"></script>
-    <script>
-        function readJsonArray(key) {
-            try {
-                const parsed = JSON.parse(localStorage.getItem(key) || '[]');
-                return Array.isArray(parsed) ? parsed : [];
-            } catch {
-                return [];
-            }
-        }
+    <!-- 5. 集團案件完整建檔與評估中心（完整三分頁版：基本資料 / 財務會計 / 案件調查） -->
+    <div id="editCaseModal" onclick="if(event.target === this) forceCloseEditModal()" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-[2px]">
+        <div class="bg-[#F8F7F4] border border-[#E5E2DC] rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            
+            <!-- 深色標題列 -->
+            <div class="px-5 py-3.5 bg-[#242321] flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-6 h-6 rounded-full bg-[#C59B63] text-white flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-plus"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-white m-0 tracking-wide">集團案件完整建檔與評估中心</h3>
+                </div>
+                <button type="button" onclick="forceCloseEditModal()" class="text-stone-400 hover:text-white p-1.5 rounded-lg transition cursor-pointer bg-transparent border-0" aria-label="關閉">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
 
-        function renderWarRoomDashboard() {
-            const vc = document.getElementById('view-content');
-            if (!vc) return;
-            vc.classList.remove('tools-mode');
+            <!-- 三分頁切換列 -->
+            <div class="bg-white border-b border-[#E5E2DC] px-5 flex items-center gap-2 shrink-0 overflow-x-auto">
+                <button type="button" id="tab-btn-basic" onclick="switchModalTab('basic')" class="modal-tab-btn active whitespace-nowrap">
+                    <i class="fa-regular fa-address-card"></i><span>基本資料</span>
+                </button>
+                <button type="button" id="tab-btn-finance" onclick="switchModalTab('finance')" class="modal-tab-btn whitespace-nowrap">
+                    <i class="fa-solid fa-calculator"></i><span>財務會計</span>
+                </button>
+                <button type="button" id="tab-btn-survey" onclick="switchModalTab('survey')" class="modal-tab-btn whitespace-nowrap">
+                    <i class="fa-solid fa-magnifying-glass-location"></i><span>案件調查</span>
+                </button>
+            </div>
 
-            const evalList = readJsonArray('ruili_case_eval_sheets_v1');
-            const caseList = readJsonArray('ruili_cases_v1');
-            const expList = readJsonArray('ruili_expenses_v1');
-            const expTotal = expList.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
-            const activeCases = caseList.filter(c => c.status !== '已簽約' && c.status !== '失敗').length;
-            const branchLabel = window.currentModuleBranch === 'RENWU' ? '仁武直營店' : '高雄總公司';
+            <!-- 內容捲動區 -->
+            <div class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+                <input type="hidden" id="edit-case-id">
 
-            vc.innerHTML = `
-                <div class="space-y-5">
-                    <div class="bg-white border border-[#E5E2DC] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div>
-                            <div class="text-[11px] font-bold tracking-[0.2em] text-[#C59B63]">RUILI WAR ROOM</div>
-                            <h3 class="text-lg font-bold text-[#2C2A29] mt-0.5">睿立集團戰情室總覽（${branchLabel}）</h3>
-                            <p class="text-xs text-stone-500 mt-1">已通過安全驗證，可直接切換各模組或查看本機／Supabase 快取摘要。</p>
+                <!-- 【分頁一：基本資料】 -->
+                <div id="modal-tab-basic" class="space-y-4">
+                    
+                    <!-- 一、基本資訊 -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+                        <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
+                            <i class="fa-solid fa-circle-info text-[#C59B63]"></i>
+                            <span>一、基本資訊</span>
                         </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button" onclick="window.switchModule('hq-eval')" class="px-3.5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">+ 新增案件評估表</button>
-                            <button type="button" onclick="window.switchModule('expenses')" class="px-3.5 py-2 bg-[#242321] hover:bg-stone-800 text-white border-0 rounded-xl text-xs font-bold cursor-pointer">支出對帳</button>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">案件名稱 <span class="text-rose-500">*</span></label>
+                                <input type="text" id="edit-case-name" required placeholder="睿立資產管理顧問有限公司" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">日期時間</label>
+                                <input type="datetime-local" id="edit-case-datetime" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">客戶名稱</label>
+                                <input type="text" id="edit-case-client" placeholder="例：陳宥騰 / 經理" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">聯絡電話</label>
+                                <input type="text" id="edit-case-phone" placeholder="例：0988-888888 / 07-2225595" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">產業類別</label>
+                                <input type="text" id="edit-case-industry" placeholder="例：金屬加工業 / 塑膠製品業" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">服務細項</label>
+                                <input type="text" id="edit-case-service-detail" placeholder="例：特定工廠專用區" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">服務項目</label>
+                                <select id="edit-case-service-type" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                    <option value="容許">容許</option>
+                                    <option value="納管">納管</option>
+                                    <option value="改善計畫">改善計畫</option>
+                                    <option value="特定工廠登記">特定工廠登記</option>
+                                    <option value="土地變更編定">土地變更編定</option>
+                                    <option value="綠能/ESG">綠能/ESG</option>
+                                    <option value="其他">其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">工作進度</label>
+                                <select id="edit-case-progress-status" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                    <option value="潛在">潛在</option>
+                                    <option value="評估中">評估中</option>
+                                    <option value="準備簽約">準備簽約</option>
+                                    <option value="案件簽約">案件簽約</option>
+                                    <option value="結案">結案</option>
+                                    <option value="失敗">失敗</option>
+                                    <option value="廢件">廢件</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">案件型態</label>
+                                <select id="edit-case-type" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                    <option value="特登工廠">特登工廠</option>
+                                    <option value="一般工廠">一般工廠</option>
+                                    <option value="未登工廠">未登工廠</option>
+                                    <option value="不動產">不動產</option>
+                                    <option value="綠能/驗證">綠能/驗證</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">案件來源</label>
+                                <select id="edit-case-source" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                    <option value="GPT">GPT</option>
+                                    <option value="BNI">BNI</option>
+                                    <option value="轉介紹">轉介紹</option>
+                                    <option value="官網/線上健檢">官網/線上健檢</option>
+                                    <option value="陌生開發">陌生開發</option>
+                                    <option value="其他">其他</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 mb-1">案件地址</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="edit-case-address" placeholder="完整地址（可一鍵開啟 Google 地圖）" class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                <button type="button" onclick="openGoogleMap()" class="px-3.5 py-2 bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-location-dot text-rose-500"></i><span>地圖</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 地段地號（單行＋地籍圖按鈕） -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 mb-1">地段地號</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="edit-case-land-no" placeholder="例：發財段 888地號" class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                <button type="button" onclick="openCadastralMap()" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] text-stone-700 border border-stone-200 hover:border-[#C59B63] rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-map-location-dot text-stone-600"></i><span>地籍圖</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 案件說明 & 總部評估（完整展開，不設內部滾輪） -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">案件說明</label>
+                                <textarea id="edit-case-description" rows="4" placeholder="此案件已被代辦收取65%頭期後已消失3年" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">總部評估</label>
+                                <textarea id="edit-case-hq-eval" rows="4" placeholder="此案件可承接，目前估價100萬，其他注意事項" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 案件即時資訊（完整展開，不設內部滾輪） -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 mb-1">案件即時資訊</label>
+                            <textarea id="edit-case-note" rows="4" placeholder="9/5已會同技師現勘" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
+                        </div>
+
+                        <!-- 應備文件清單 -->
+                        <div class="pt-1 space-y-2.5 border-t border-stone-100">
+                            <label class="block text-[11px] font-bold text-stone-700 m-0">應備文件清單</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="new-doc-input" onkeypress="if(event.key==='Enter'){event.preventDefault(); addDocFromInput();}" placeholder="輸入應備文件名稱..." class="flex-1 min-w-0 box-border px-3.5 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                <button type="button" onclick="addDocFromInput()" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0 flex items-center gap-1">
+                                    <i class="fa-solid fa-plus"></i><span>新增文件</span>
+                                </button>
+                            </div>
+                            <div id="doc-checklist-container" class="space-y-2"></div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <button type="button" onclick="window.switchModule('hq-eval')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] transition cursor-pointer">
-                            <div class="text-xs text-[#C59B63] font-bold">評估與匯出</div>
-                            <div class="text-2xl font-bold text-[#2C2A29] font-mono mt-1">${evalList.length} <span class="text-xs font-normal text-stone-500">份評估表</span></div>
-                            <div class="text-xs text-stone-500 mt-2">點此進入案件評估表與 A4 PDF 列印</div>
-                        </button>
-                        <button type="button" onclick="window.switchModule('hq-cases')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] transition cursor-pointer">
-                            <div class="text-xs text-[#C59B63] font-bold">進度與封存</div>
-                            <div class="text-2xl font-bold text-[#2C2A29] font-mono mt-1">${activeCases} <span class="text-xs font-normal text-stone-500">筆進行中</span></div>
-                            <div class="text-xs text-stone-500 mt-2">累計建檔 ${caseList.length} 筆（已排除簽約／失敗於左側）</div>
-                        </button>
-                        <button type="button" onclick="window.switchModule('expenses')" class="p-5 bg-white border border-[#E5E2DC] rounded-2xl text-left hover:border-[#C59B63] transition cursor-pointer">
-                            <div class="text-xs text-[#C59B63] font-bold">對帳與報表</div>
-                            <div class="text-2xl font-bold text-[#2C2A29] font-mono mt-1">NT$ ${expTotal.toLocaleString('zh-TW')}</div>
-                            <div class="text-xs text-stone-500 mt-2">共 ${expList.length} 筆支出紀錄，支援 CSV / PDF</div>
-                        </button>
+                    <!-- 二、案件評估工具（點擊直接跳轉案件調查分頁對應區塊） -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3 shadow-sm">
+                        <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
+                            <i class="fa-regular fa-rectangle-list text-[#C59B63]"></i>
+                            <span>二、案件評估工具</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button type="button" onclick="jumpToSurveySection('survey-land-section')" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                                <i class="fa-solid fa-map text-amber-500"></i>土地基本資料
+                            </button>
+                            <button type="button" onclick="jumpToSurveySection('survey-reg-section')" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                                <i class="fa-solid fa-building text-sky-500"></i>保存登記建物
+                            </button>
+                            <button type="button" onclick="jumpToSurveySection('survey-unreg-section')" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                                <i class="fa-solid fa-house-circle-exclamation text-emerald-600"></i>未保存登記建物
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 三、服務項目試算 -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3 shadow-sm">
+                        <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
+                            <i class="fa-solid fa-chart-line text-[#C59B63]"></i>
+                            <span>三、服務項目試算</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button type="button" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                                <i class="fa-solid fa-earth-asia text-sky-600"></i>土地變更評估
+                            </button>
+                            <button type="button" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                                <i class="fa-solid fa-solar-panel text-amber-500"></i>太陽能試算
+                            </button>
+                        </div>
                     </div>
                 </div>
-            `;
+
+                <!-- 【分頁二：財務會計】 -->
+                <div id="modal-tab-finance" class="hidden space-y-4">
+                    
+                    <!-- 一、報價與簽約金額 -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+                        <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
+                            <i class="fa-solid fa-file-invoice-dollar text-[#C59B63]"></i>
+                            <span>一、報價與簽約金額</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">報價金額</label>
+                                <input type="text" id="quote-price-amount" oninput="recalcFinanceSummary()" placeholder="例：100,000 或 核准金額三成" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">簽約金額（收款期程參考基準）</label>
+                                <input type="number" id="contract-amount" min="0" oninput="recalcInstallments(); recalcFinanceSummary();" placeholder="簽約金額 (NT$)" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 二、收款期程（日期預設留白，收到款項後自行填寫） -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-2.5">
+                            <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
+                                <i class="fa-regular fa-calendar-check text-[#C59B63]"></i>
+                                <span>二、收款期程</span>
+                            </div>
+                            <span class="text-[11px] text-stone-400">依上方簽約金額按各期 % 自動換算（日期請於收款後自行填寫）</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div class="bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-stone-700">第一期款 (%)</span>
+                                    <input type="number" id="inst-1-pct" value="20" min="0" max="100" oninput="recalcInstallments()" class="w-20 px-2.5 py-1 bg-white border border-stone-200 rounded-lg text-xs font-mono text-center focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="text-stone-400">應收金額：</span>
+                                    <span id="inst-1-amt" class="font-mono font-bold text-emerald-700">NT$ 0</span>
+                                </div>
+                                <input type="date" id="inst-1-date" class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                                <input type="text" id="inst-1-note" placeholder="期程備註..." class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+
+                            <div class="bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-stone-700">第二期款 (%)</span>
+                                    <input type="number" id="inst-2-pct" value="20" min="0" max="100" oninput="recalcInstallments()" class="w-20 px-2.5 py-1 bg-white border border-stone-200 rounded-lg text-xs font-mono text-center focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="text-stone-400">應收金額：</span>
+                                    <span id="inst-2-amt" class="font-mono font-bold text-emerald-700">NT$ 0</span>
+                                </div>
+                                <input type="date" id="inst-2-date" class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                                <input type="text" id="inst-2-note" placeholder="期程備註..." class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+
+                            <div class="bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-stone-700">第三期款 (%)</span>
+                                    <input type="number" id="inst-3-pct" value="30" min="0" max="100" oninput="recalcInstallments()" class="w-20 px-2.5 py-1 bg-white border border-stone-200 rounded-lg text-xs font-mono text-center focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="text-stone-400">應收金額：</span>
+                                    <span id="inst-3-amt" class="font-mono font-bold text-emerald-700">NT$ 0</span>
+                                </div>
+                                <input type="date" id="inst-3-date" class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                                <input type="text" id="inst-3-note" placeholder="期程備註..." class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+
+                            <div class="bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-stone-700">第四期款 (%)</span>
+                                    <input type="number" id="inst-4-pct" value="30" min="0" max="100" oninput="recalcInstallments()" class="w-20 px-2.5 py-1 bg-white border border-stone-200 rounded-lg text-xs font-mono text-center focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="text-stone-400">應收金額：</span>
+                                    <span id="inst-4-amt" class="font-mono font-bold text-emerald-700">NT$ 0</span>
+                                </div>
+                                <input type="date" id="inst-4-date" class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                                <input type="text" id="inst-4-note" placeholder="期程備註..." class="w-full box-border px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 三、供應商案件成本（前兩格改為自填輸入框） -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-2.5">
+                            <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
+                                <i class="fa-solid fa-file-invoice text-[#C59B63]"></i>
+                                <span>三、供應商案件成本</span>
+                            </div>
+                            <button type="button" onclick="addSupplierRow()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                                <i class="fa-solid fa-plus"></i><span>新增供應商</span>
+                            </button>
+                        </div>
+
+                        <div id="supplier-rows-container" class="space-y-2"></div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">總報價金額 (自填)</label>
+                                <input type="number" id="supplier-quote-1" min="0" oninput="recalcFinanceSummary()" placeholder="NT$ 0" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl font-mono font-bold text-stone-800 text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">稅後總金額 (自填)</label>
+                                <input type="number" id="supplier-quote-2" min="0" oninput="recalcFinanceSummary()" placeholder="NT$ 0" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl font-mono font-bold text-stone-800 text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-bold text-stone-600 mb-1">簽約總金額 (自動)</div>
+                                <div id="summary-contract-total" class="px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl font-mono font-bold text-rose-600">NT$ 0</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-bold text-stone-600 mb-1">案件總利潤 (自動)</div>
+                                <div id="summary-total-profit" class="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl font-mono font-bold text-emerald-700">NT$ 0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 四、案件介紹人與佣金機制 -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+                        <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
+                            <i class="fa-solid fa-user-tie text-[#C59B63]"></i>
+                            <span>四、案件介紹人與佣金機制</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">介紹人姓名</label>
+                                <input type="text" id="edit-case-referrer" placeholder="陳總監" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">佣金金額</label>
+                                <input type="number" id="edit-case-commission" value="0" min="0" oninput="recalcFinanceSummary()" placeholder="0" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">退佣機制說明</label>
+                                <input type="text" id="edit-case-commission-rule" placeholder="約金為簽約金額30%，跟著合約收款期程給" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 mb-1">佣金付款期程</label>
+                            <input type="text" id="edit-case-commission-schedule" placeholder="已於1/15與8/10給付佣金" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                        </div>
+                    </div>
+
+                    <!-- 五、合約備註 -->
+                    <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+                        <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
+                            <i class="fa-solid fa-file-contract text-[#C59B63]"></i>
+                            <span>五、合約備註</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">簽約日期</label>
+                                <input type="date" id="edit-case-sign-date" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">結案日期</label>
+                                <input type="date" id="edit-case-close-date" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 mb-1">特別約定事項</label>
+                            <textarea id="edit-case-special-terms" rows="4" placeholder="請輸入合約相關的特殊條件、付款期程或業務備註..." class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div class="flex items-center gap-4 text-xs">
+                                <span class="font-bold text-stone-700">簽約金額是否含稅選項：</span>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="radio" name="tax-option" value="excluded" onchange="recalcFinanceSummary()" class="accent-pink-500">
+                                    <span>不含稅</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="radio" name="tax-option" value="included" checked onchange="recalcFinanceSummary()" class="accent-pink-500">
+                                    <span>含稅</span>
+                                </label>
+                            </div>
+                            <button type="button" onclick="window.print()" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-pdf"></i><span>匯出PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 【分頁三：案件調查（三模組完整合併版）】 -->
+                <div id="modal-tab-survey" class="hidden space-y-5">
+                    
+                    <!-- 一、土地基本資料 -->
+                    <div id="survey-land-section" class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+                        <div class="flex items-center gap-2 text-sm font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
+                            <i class="fa-solid fa-map text-amber-500"></i>
+                            <span>一、土地基本資料</span>
+                        </div>
+
+                        <!-- 上方基本資訊 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">所有權人</label>
+                                <input type="text" id="land-owner" placeholder="請輸入所有權人姓名" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">縣市</label>
+                                <input type="text" id="land-city" placeholder="例如：彰化縣" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">區域</label>
+                                <input type="text" id="land-district" placeholder="例如：鹿港鎮" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">地段</label>
+                                <input type="text" id="land-section" placeholder="例如：頂番段" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+
+                        <!-- 地號詳細列表 -->
+                        <div class="space-y-2.5 pt-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-stone-800">地號詳細列表</span>
+                                <button type="button" onclick="window.addLandRow()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-plus"></i><span>新增地號</span>
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <div class="min-w-[900px] space-y-2">
+                                    <div class="grid grid-cols-[1fr_1fr_1.2fr_0.9fr_0.9fr_1.2fr_0.9fr_0.9fr_1fr_32px] gap-2 px-3 py-1.5 bg-[#F5F4F0] rounded-full text-[11px] font-bold text-stone-600">
+                                        <span>地號</span>
+                                        <span>登記日期</span>
+                                        <span>使用分區/類別</span>
+                                        <span>地目</span>
+                                        <span>面積 (㎡)</span>
+                                        <span class="text-center">持分 (分子/分母)</span>
+                                        <span>持分面積 (㎡)</span>
+                                        <span>持分面積 (坪)</span>
+                                        <span>他項權利</span>
+                                        <span class="text-center">刪除</span>
+                                    </div>
+                                    <div id="land-rows-container" class="space-y-2"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 底部四項合計 -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 border-t border-stone-100 text-xs font-bold text-center">
+                            <div class="text-stone-700">總面積：<span id="sum-area" class="font-mono text-amber-700">0.00 ㎡</span></div>
+                            <div class="text-stone-700">總面積：<span id="sum-area-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
+                            <div class="text-stone-700">持分總面積：<span id="sum-sqm" class="font-mono text-amber-700">0.00 ㎡</span></div>
+                            <div class="text-stone-700">持分總坪數：<span id="sum-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
+                        </div>
+                    </div>
+
+                    <!-- 二、保存登記建物 -->
+                    <div id="survey-reg-section" class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+                        <div class="flex items-center gap-2 text-sm font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
+                            <i class="fa-solid fa-building text-sky-500"></i>
+                            <span>二、保存登記建物</span>
+                        </div>
+
+                        <!-- 上方基本資訊 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">建物所有權人</label>
+                                <input type="text" id="reg-bld-owner" placeholder="請輸入所有權人姓名" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">建物門牌</label>
+                                <input type="text" id="reg-bld-address" placeholder="請輸入建物門牌地址" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                            </div>
+                        </div>
+
+                        <!-- 建號詳細列表 -->
+                        <div class="space-y-2.5 pt-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-stone-800">建號詳細列表</span>
+                                <button type="button" onclick="window.addRegBuildingRow()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-plus"></i><span>新增建號</span>
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <div class="min-w-[840px] space-y-2">
+                                    <div class="grid grid-cols-[1fr_1.2fr_1fr_1fr_0.9fr_1fr_0.9fr_0.9fr_32px] gap-2 px-3 py-1.5 bg-[#F5F4F0] rounded-full text-[11px] font-bold text-stone-600">
+                                        <span>建號</span>
+                                        <span>坐落地號</span>
+                                        <span>主要用途</span>
+                                        <span>登記日期</span>
+                                        <span>面積 (㎡)</span>
+                                        <span class="text-center">權利範圍</span>
+                                        <span>平方公尺</span>
+                                        <span>坪數</span>
+                                        <span class="text-center">刪除</span>
+                                    </div>
+                                    <div id="reg-building-rows-container" class="space-y-2"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 底部四項合計 -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 border-t border-stone-100 text-xs font-bold text-center">
+                            <div class="text-stone-700">總面積：<span id="sum-reg-area" class="font-mono text-sky-700">0.00 ㎡</span></div>
+                            <div class="text-stone-700">總面積：<span id="sum-reg-area-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
+                            <div class="text-stone-700">持分總面積：<span id="sum-reg-sqm" class="font-mono text-sky-700">0.00 ㎡</span></div>
+                            <div class="text-stone-700">持分總坪數：<span id="sum-reg-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
+                        </div>
+                    </div>
+
+                    <!-- 三、未保存登記建物 -->
+                    <div id="survey-unreg-section" class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+                        <div class="flex items-center gap-2 text-sm font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
+                            <i class="fa-solid fa-house-circle-exclamation text-amber-500"></i>
+                            <span>三、未保存登記建物</span>
+                        </div>
+
+                        <!-- 上方基本資訊 -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 mb-1">起造人</label>
+                            <input type="text" id="unreg-bld-builder" placeholder="請輸入起造人姓名" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                        </div>
+
+                        <!-- 未保存登記建物列表 -->
+                        <div class="space-y-2.5 pt-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-stone-800">未保存登記建物列表</span>
+                                <button type="button" onclick="window.addUnregBuildingRow()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-plus"></i><span>新增筆數</span>
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <div class="min-w-[700px] space-y-2">
+                                    <div class="grid grid-cols-[1.5fr_1fr_1fr_1fr_1.5fr_32px] gap-2 px-3 py-1.5 bg-[#F5F4F0] rounded-full text-[11px] font-bold text-stone-600">
+                                        <span>主要用途 / 說明</span>
+                                        <span>起造年份</span>
+                                        <span>平方公尺 (㎡)</span>
+                                        <span>坪數</span>
+                                        <span>現況說明 / 評估</span>
+                                        <span class="text-center">刪除</span>
+                                    </div>
+                                    <div id="unreg-building-rows-container" class="space-y-2"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 底部兩項合計 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-stone-100 text-xs font-bold text-center">
+                            <div class="text-stone-700">總平方公尺：<span id="sum-unreg-sqm" class="font-mono text-emerald-700">0.00 ㎡</span></div>
+                            <div class="text-stone-700">總坪數：<span id="sum-unreg-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部固定操作列 -->
+            <div class="px-5 py-3.5 border-t border-[#E5E2DC] bg-white flex items-center justify-between gap-3 shrink-0">
+                <button type="button" onclick="if(typeof approveCase==='function') approveCase(); else alert('已送出案件簽核');" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-signature"></i><span>案件簽核</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="forceCloseEditModal()" class="px-4 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 rounded-xl text-xs font-bold transition cursor-pointer">
+                        取消
+                    </button>
+                    <button type="button" onclick="if(typeof saveNewCase==='function') saveNewCase()" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i><span>儲存</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 載入 Supabase SDK 與設定檔 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/tools.js"></script>
+    <script src="js/expenses.js"></script>
+    <script src="js/modules/case-management.js"></script>
+    <script src="js/modules/real-estate-cases.js"></script>
+    <script src="js/modules/land-basic.js"></script>
+    <script src="js/modules/registered-building.js"></script>
+    <script src="js/modules/unregistered-building.js"></script>
+    <script>
+        const MODULE_TITLES = {
+            'war-room': '戰情室總覽',
+            'hq-war-room': '總部戰情室',
+            'hq-eval': '總部｜案件評估',
+            'hq-signed': '總部｜簽約案件',
+            'hq-closed': '總部｜結案中心',
+            'hq-trash': '總部｜廢件專區',
+            'hq-failed': '總部｜案件失敗',
+            'renwu-war-room': '仁武戰情室',
+            'renwu-eval': '仁武｜案件評估',
+            'renwu-signed': '仁武｜簽約案件',
+            'renwu-closed': '仁武｜結案中心',
+            'renwu-trash': '仁武｜廢件專區',
+            'renwu-failed': '仁武｜案件失敗',
+            'all-cases': '案件評估表',
+            'real-estate-cases': '不動產買賣案件',
+            'tools': '工具專區',
+            'expenses': '自填支出',
+            'calculator': '試算專區'
+        };
+
+        // 基礎 HTML 轉義，避免輸入引號或特殊字元造成破版
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        window.switchModule = function (viewKey) {
-            document.querySelectorAll('.nav-item').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.view === viewKey);
+        // 讓所有 textarea 自動撐開，完整顯示內容、不出現內部滾輪
+        window.autoGrowTextareas = function(root = document) {
+            root.querySelectorAll('textarea').forEach(ta => {
+                ta.style.height = 'auto';
+                ta.style.maxHeight = 'none';
+                ta.style.overflow = 'hidden';
+                const minH = (Number(ta.getAttribute('rows')) || 2) * 20 + 16;
+                ta.style.height = Math.max(ta.scrollHeight, minH) + 'px';
             });
-            const labels = {
-                'war-room': '戰情室總覽',
-                'hq-eval': '案件評估表',
-                'renwu-eval': '案件評估表（仁武）',
-                'hq-cases': '案件管理',
-                'expenses': '支出管理',
-                'tools': '查詢工具箱'
-            };
-            const title = labels[viewKey] || '睿立集團 ERP';
-            const pt = document.getElementById('page-title');
-            const mpt = document.getElementById('mobile-page-title');
-            if (pt) pt.textContent = title;
-            if (mpt) mpt.textContent = title;
+        };
 
-            if (viewKey === 'hq-eval' || viewKey === 'renwu-eval') {
-                if (typeof window.renderCaseEvalSheetView === 'function') {
-                    return window.renderCaseEvalSheetView();
-                }
+        document.addEventListener('input', (e) => {
+            if (e.target && e.target.tagName === 'TEXTAREA') {
+                window.autoGrowTextareas(e.target.parentElement || document);
             }
-            if (viewKey === 'hq-cases') {
-                if (typeof window.renderCaseManagementView === 'function') {
-                    return window.renderCaseManagementView();
-                }
+        });
+
+        // 開啟 / 強制關閉彈窗
+        window.openEditModal = function(id) {
+            const modal = document.getElementById(id || 'editCaseModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+                requestAnimationFrame(() => window.autoGrowTextareas(modal));
             }
-            if (viewKey === 'expenses') {
-                if (typeof window.renderExpensesModule === 'function') {
-                    return window.renderExpensesModule();
-                }
+        };
+        window.forceCloseEditModal = function() {
+            const modal = document.getElementById('editCaseModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
             }
-            if (viewKey === 'tools') {
-                const vc = document.getElementById('view-content');
-                if (vc && typeof window.renderToolsView === 'function') {
-                    vc.classList.add('tools-mode');
-                    vc.innerHTML = window.renderToolsView();
-                    return;
-                }
+        };
+        window.closeModal = function(id) {
+            const modal = document.getElementById(id || 'editCaseModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
             }
-            renderWarRoomDashboard();
+        };
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') window.forceCloseEditModal();
+        });
+
+        window.toggleMenu = function(listId, chevronId) {
+            const el = document.getElementById(listId);
+            const ch = document.getElementById(chevronId);
+            if (el) el.classList.toggle('hidden');
+            if (ch) ch.classList.toggle('rotate-90');
+        };
+
+        window.toggleSidebar = function() {
+            const sidebar = document.getElementById('ruili-sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            if (sidebar) sidebar.classList.toggle('-translate-x-full');
+            if (overlay) overlay.classList.toggle('show');
+        };
+
+        document.getElementById('mobile-overlay')?.addEventListener('click', () => {
+            document.getElementById('ruili-sidebar')?.classList.add('-translate-x-full');
+            document.getElementById('mobile-overlay')?.classList.remove('show');
+        });
+
+        // 切換三分頁：基本資料 / 財務會計 / 案件調查
+        window.switchModalTab = function(tab) {
+            const panels = {
+                basic: document.getElementById('modal-tab-basic'),
+                finance: document.getElementById('modal-tab-finance'),
+                survey: document.getElementById('modal-tab-survey')
+            };
+            const btns = {
+                basic: document.getElementById('tab-btn-basic'),
+                finance: document.getElementById('tab-btn-finance'),
+                survey: document.getElementById('tab-btn-survey')
+            };
+            Object.keys(panels).forEach(k => {
+                panels[k]?.classList.toggle('hidden', k !== tab);
+                btns[k]?.classList.toggle('active', k === tab);
+            });
+            if (tab === 'finance') {
+                window.recalcInstallments();
+                window.recalcFinanceSummary();
+            } else if (tab === 'survey') {
+                const landC = document.getElementById('land-rows-container');
+                if (landC && landC.children.length === 0 && typeof window.addLandRow === 'function') window.addLandRow();
+                const regC = document.getElementById('reg-building-rows-container');
+                if (regC && regC.children.length === 0 && typeof window.addRegBuildingRow === 'function') window.addRegBuildingRow();
+                const unregC = document.getElementById('unreg-building-rows-container');
+                if (unregC && unregC.children.length === 0 && typeof window.addUnregBuildingRow === 'function') window.addUnregBuildingRow();
+            }
+            requestAnimationFrame(() => window.autoGrowTextareas(document.getElementById('editCaseModal') || document));
+        };
+
+        // 從「基本資料」直接跳轉到「案件調查」的指定區塊
+        window.jumpToSurveySection = function(sectionId) {
+            window.switchModalTab('survey');
+            setTimeout(() => {
+                document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 50);
+        };
+
+        // 依簽約金額自動換算 1~4 期應收金額
+        window.recalcInstallments = function() {
+            const total = Number(document.getElementById('contract-amount')?.value) || 0;
+            for (let i = 1; i <= 4; i++) {
+                const pct = Number(document.getElementById(`inst-${i}-pct`)?.value) || 0;
+                const amtEl = document.getElementById(`inst-${i}-amt`);
+                if (amtEl) amtEl.textContent = 'NT$ ' + Math.round(total * pct / 100).toLocaleString();
+            }
+        };
+
+        // 新增供應商列
+        window.addSupplierRow = function(nameVal = '', costVal = '') {
+            const container = document.getElementById('supplier-rows-container');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'supplier-row flex items-center gap-2';
+            row.innerHTML = `
+                <input type="text" class="supplier-name flex-1 min-w-0 box-border px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]" placeholder="供應商 / 項目名稱" value="${escapeHtml(nameVal)}">
+                <input type="number" min="0" oninput="recalcFinanceSummary()" class="supplier-cost w-36 box-border px-3 py-2 bg-[#FAFAF8] border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-[#C59B63]" placeholder="成本 (NT$)" value="${escapeHtml(costVal)}">
+                <button type="button" onclick="this.parentElement.remove(); recalcFinanceSummary();" class="text-stone-400 hover:text-rose-500 p-2 rounded-lg hover:bg-rose-50 transition cursor-pointer bg-transparent border-0" title="刪除">
+                    <i class="fa-regular fa-trash-can text-xs"></i>
+                </button>
+            `;
+            container.appendChild(row);
+        };
+
+        // 自動計算簽約總金額與案件總利潤
+        window.recalcFinanceSummary = function() {
+            const contractVal = Number(document.getElementById('contract-amount')?.value) || 0;
+            const commissionVal = Number(document.getElementById('edit-case-commission')?.value) || 0;
+
+            let supplierTotal = 0;
+            document.querySelectorAll('.supplier-cost').forEach(el => {
+                supplierTotal += Number(el.value) || 0;
+            });
+
+            const profit = contractVal - supplierTotal - commissionVal;
+            const fmt = (n) => 'NT$ ' + Math.round(n).toLocaleString();
+            const cEl = document.getElementById('summary-contract-total');
+            const pEl = document.getElementById('summary-total-profit');
+            if (cEl) cEl.textContent = fmt(contractVal);
+            if (pEl) pEl.textContent = fmt(profit);
+        };
+
+        // 應備文件清單新增
+        window.addDocFromInput = function() {
+            const input = document.getElementById('new-doc-input');
+            const val = input?.value.trim();
+            if (!val) return;
+            window.addDocCheckItem(val);
+            if (input) input.value = '';
+        };
+
+        window.addDocCheckItem = function(labelText = '') {
+            const container = document.getElementById('doc-checklist-container');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2.5 px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl';
+            row.innerHTML = `
+                <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer m-0">
+                    <input type="checkbox" class="w-4 h-4 accent-[#C59B63] shrink-0 rounded cursor-pointer">
+                    <span class="text-xs text-stone-700 break-words whitespace-normal">${escapeHtml(labelText)}</span>
+                </label>
+                <button type="button" onclick="this.closest('div').remove()" class="text-stone-400 hover:text-rose-500 bg-transparent border-0 cursor-pointer p-1" title="刪除">
+                    <i class="fa-regular fa-trash-can text-xs"></i>
+                </button>
+            `;
+            container.appendChild(row);
+        };
+
+        window.initCaseModalDefaults = function() {
+            const dt = document.getElementById('edit-case-datetime');
+            if (dt && !dt.value) {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                dt.value = now.toISOString().slice(0, 16);
+            }
+            const docContainer = document.getElementById('doc-checklist-container');
+            if (docContainer && docContainer.children.length === 0) {
+                window.addDocCheckItem('納管核准函');
+                window.addDocCheckItem('特定工廠登記證');
+            }
+            window.switchModalTab('basic');
+            window.autoGrowTextareas(document.getElementById('editCaseModal') || document);
+        };
+
+        window.openGoogleMap = function() {
+            const address = document.getElementById('edit-case-address')?.value.trim() || '';
+            if (address) {
+                window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, '_blank', 'noopener,noreferrer');
+            } else {
+                alert('請先輸入案件地址！');
+            }
+        };
+
+        window.openCadastralMap = function() {
+            window.open('https://maps.nlsc.gov.tw/', '_blank', 'noopener,noreferrer');
+        };
+
+        window.switchModule = function(moduleKey, btnEl) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-[#C59B63]', 'text-white', 'font-medium');
+                btn.classList.add('text-stone-300');
+            });
+            if (btnEl) {
+                btnEl.classList.add('active', 'bg-[#C59B63]', 'text-white', 'font-medium');
+                btnEl.classList.remove('text-stone-300');
+            }
+
+            const title = MODULE_TITLES[moduleKey] || '戰情室總覽';
+            const viewContent = document.getElementById('view-content');
+
+            if (viewContent) {
+                if (moduleKey !== 'tools') {
+                    viewContent.classList.remove('tools-mode');
+                }
+
+                if (moduleKey === 'tools' && typeof window.renderToolsView === 'function') {
+                    viewContent.classList.add('tools-mode');
+                    viewContent.innerHTML = window.renderToolsView();
+                } else if (moduleKey === 'expenses' && typeof window.renderExpensesModule === 'function') {
+                    window.renderExpensesModule();
+                } else if (moduleKey === 'hq-eval' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('EVALUATION', '總部｜案件評估');
+                } else if (moduleKey === 'hq-signed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CONTRACTING', '總部｜簽約案件');
+                } else if (moduleKey === 'hq-closed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CLOSED', '總部｜結案中心');
+                } else if (moduleKey === 'hq-trash' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('JUNK', '總部｜廢件專區');
+                } else if (moduleKey === 'hq-failed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('FAILED', '總部｜案件失敗');
+                } else if (moduleKey === 'renwu-eval' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('EVALUATION', '仁武｜案件評估');
+                } else if (moduleKey === 'renwu-signed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CONTRACTING', '仁武｜簽約案件');
+                } else if (moduleKey === 'renwu-closed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('CLOSED', '仁武｜結案中心');
+                } else if (moduleKey === 'renwu-trash' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('JUNK', '仁武｜廢件專區');
+                } else if (moduleKey === 'renwu-failed' && typeof window.renderCaseManagementView === 'function') {
+                    window.renderCaseManagementView('FAILED', '仁武｜案件失敗');
+                } else if (moduleKey === 'all-cases' && typeof window.renderCaseEvalSheetView === 'function') {
+                    window.renderCaseEvalSheetView();
+                } else if (moduleKey === 'real-estate-cases' && typeof window.renderRealEstateCasesView === 'function') {
+                    window.renderRealEstateCasesView();
+                } else {
+                    viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
+                }
+                requestAnimationFrame(() => window.autoGrowTextareas(viewContent));
+            }
+
+            if (window.innerWidth < 768) {
+                document.getElementById('ruili-sidebar')?.classList.add('-translate-x-full');
+                document.getElementById('mobile-overlay')?.classList.remove('show');
+            }
+        };
+
+        window.handleLogout = async function() {
+            if (window.supabaseClient) {
+                await window.supabaseClient.auth.signOut();
+            }
+            window.location.reload();
         };
 
         document.addEventListener('DOMContentLoaded', () => {
-            renderWarRoomDashboard();
+            window.initCaseModalDefaults();
+            const firstBtn = document.querySelector('.nav-btn');
+            if (firstBtn) window.switchModule('war-room', firstBtn);
         });
     </script>
 </body>
