@@ -372,7 +372,7 @@
         </div>
     </aside>
 
-    <!-- 4. 主畫面區域（已移除重複的頂部標題列） -->
+    <!-- 4. 主畫面區域 -->
     <main id="ruili-main" class="ruili-main flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         <div class="mobile-header-bar md:hidden flex items-center justify-between px-4 py-2.5 bg-[#242321] text-white border-b border-stone-800 shrink-0">
             <div class="flex items-center space-x-2.5">
@@ -543,7 +543,7 @@
                             </div>
                         </div>
 
-                        <!-- 案件說明 & 總部評估（完整展開，不設內部滾輪） -->
+                        <!-- 案件說明 & 總部評估 -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">案件說明</label>
@@ -555,7 +555,7 @@
                             </div>
                         </div>
 
-                        <!-- 案件即時資訊（完整展開，不設內部滾輪） -->
+                        <!-- 案件即時資訊 -->
                         <div>
                             <label class="block text-[11px] font-bold text-stone-600 mb-1">案件即時資訊</label>
                             <textarea id="edit-case-note" rows="4" placeholder="9/5已會同技師現勘" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
@@ -574,7 +574,7 @@
                         </div>
                     </div>
 
-                    <!-- 二、案件評估工具（點擊直接跳轉案件調查分頁對應區塊） -->
+                    <!-- 二、案件評估工具 -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3 shadow-sm">
                         <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
                             <i class="fa-regular fa-rectangle-list text-[#C59B63]"></i>
@@ -612,8 +612,6 @@
 
                 <!-- 【分頁二：財務會計】 -->
                 <div id="modal-tab-finance" class="hidden space-y-4">
-                    
-                    <!-- 一、報價與簽約金額 -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
                             <i class="fa-solid fa-file-invoice-dollar text-[#C59B63]"></i>
@@ -631,7 +629,6 @@
                         </div>
                     </div>
 
-                    <!-- 二、收款期程（日期預設留白，收到款項後自行填寫） -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center justify-between border-b border-stone-100 pb-2.5">
                             <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
@@ -696,7 +693,6 @@
                         </div>
                     </div>
 
-                    <!-- 三、供應商案件成本（前兩格改為自填輸入框） -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center justify-between border-b border-stone-100 pb-2.5">
                             <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29]">
@@ -730,7 +726,6 @@
                         </div>
                     </div>
 
-                    <!-- 四、案件介紹人與佣金機制 -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
                             <i class="fa-solid fa-user-tie text-[#C59B63]"></i>
@@ -756,7 +751,6 @@
                         </div>
                     </div>
 
-                    <!-- 五、合約備註 -->
                     <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center gap-2 text-xs font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
                             <i class="fa-solid fa-file-contract text-[#C59B63]"></i>
@@ -795,17 +789,13 @@
                     </div>
                 </div>
 
-                <!-- 【分頁三：案件調查（三模組完整合併版）】 -->
+                <!-- 【分頁三：案件調查】 -->
                 <div id="modal-tab-survey" class="hidden space-y-5">
-                    
-                    <!-- 一、土地基本資料 -->
                     <div id="survey-land-section" class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
                         <div class="flex items-center gap-2 text-sm font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
                             <i class="fa-solid fa-map text-amber-500"></i>
                             <span>一、土地基本資料</span>
                         </div>
-
-                        <!-- 上方基本資訊 -->
                         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">所有權人</label>
@@ -824,8 +814,6 @@
                                 <input type="text" id="land-section" placeholder="例如：頂番段" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
                         </div>
-
-                        <!-- 地號詳細列表 -->
                         <div class="space-y-2.5 pt-1">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold text-stone-800">地號詳細列表</span>
@@ -836,23 +824,12 @@
                             <div class="overflow-x-auto">
                                 <div class="min-w-[900px] space-y-2">
                                     <div class="grid grid-cols-[1fr_1fr_1.2fr_0.9fr_0.9fr_1.2fr_0.9fr_0.9fr_1fr_32px] gap-2 px-3 py-1.5 bg-[#F5F4F0] rounded-full text-[11px] font-bold text-stone-600">
-                                        <span>地號</span>
-                                        <span>登記日期</span>
-                                        <span>使用分區/類別</span>
-                                        <span>地目</span>
-                                        <span>面積 (㎡)</span>
-                                        <span class="text-center">持分 (分子/分母)</span>
-                                        <span>持分面積 (㎡)</span>
-                                        <span>持分面積 (坪)</span>
-                                        <span>他項權利</span>
-                                        <span class="text-center">刪除</span>
+                                        <span>地號</span><span>登記日期</span><span>使用分區/類別</span><span>地目</span><span>面積 (㎡)</span><span class="text-center">持分 (分子/分母)</span><span>持分面積 (㎡)</span><span>持分面積 (坪)</span><span>他項權利</span><span class="text-center">刪除</span>
                                     </div>
                                     <div id="land-rows-container" class="space-y-2"></div>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- 底部四項合計 -->
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 border-t border-stone-100 text-xs font-bold text-center">
                             <div class="text-stone-700">總面積：<span id="sum-area" class="font-mono text-amber-700">0.00 ㎡</span></div>
                             <div class="text-stone-700">總面積：<span id="sum-area-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
@@ -861,14 +838,11 @@
                         </div>
                     </div>
 
-                    <!-- 二、保存登記建物 -->
                     <div id="survey-reg-section" class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
                         <div class="flex items-center gap-2 text-sm font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
                             <i class="fa-solid fa-building text-sky-500"></i>
                             <span>二、保存登記建物</span>
                         </div>
-
-                        <!-- 上方基本資訊 -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">建物所有權人</label>
@@ -879,8 +853,6 @@
                                 <input type="text" id="reg-bld-address" placeholder="請輸入建物門牌地址" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
                         </div>
-
-                        <!-- 建號詳細列表 -->
                         <div class="space-y-2.5 pt-1">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold text-stone-800">建號詳細列表</span>
@@ -891,22 +863,12 @@
                             <div class="overflow-x-auto">
                                 <div class="min-w-[840px] space-y-2">
                                     <div class="grid grid-cols-[1fr_1.2fr_1fr_1fr_0.9fr_1fr_0.9fr_0.9fr_32px] gap-2 px-3 py-1.5 bg-[#F5F4F0] rounded-full text-[11px] font-bold text-stone-600">
-                                        <span>建號</span>
-                                        <span>坐落地號</span>
-                                        <span>主要用途</span>
-                                        <span>登記日期</span>
-                                        <span>面積 (㎡)</span>
-                                        <span class="text-center">權利範圍</span>
-                                        <span>平方公尺</span>
-                                        <span>坪數</span>
-                                        <span class="text-center">刪除</span>
+                                        <span>建號</span><span>坐落地號</span><span>主要用途</span><span>登記日期</span><span>面積 (㎡)</span><span class="text-center">權利範圍</span><span>平方公尺</span><span>坪數</span><span class="text-center">刪除</span>
                                     </div>
                                     <div id="reg-building-rows-container" class="space-y-2"></div>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- 底部四項合計 -->
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 border-t border-stone-100 text-xs font-bold text-center">
                             <div class="text-stone-700">總面積：<span id="sum-reg-area" class="font-mono text-sky-700">0.00 ㎡</span></div>
                             <div class="text-stone-700">總面積：<span id="sum-reg-area-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
@@ -915,20 +877,15 @@
                         </div>
                     </div>
 
-                    <!-- 三、未保存登記建物 -->
                     <div id="survey-unreg-section" class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
                         <div class="flex items-center gap-2 text-sm font-bold text-[#2C2A29] border-b border-stone-100 pb-2.5">
                             <i class="fa-solid fa-house-circle-exclamation text-amber-500"></i>
                             <span>三、未保存登記建物</span>
                         </div>
-
-                        <!-- 上方基本資訊 -->
                         <div>
                             <label class="block text-[11px] font-bold text-stone-600 mb-1">起造人</label>
                             <input type="text" id="unreg-bld-builder" placeholder="請輸入起造人姓名" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                         </div>
-
-                        <!-- 未保存登記建物列表 -->
                         <div class="space-y-2.5 pt-1">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold text-stone-800">未保存登記建物列表</span>
@@ -939,19 +896,12 @@
                             <div class="overflow-x-auto">
                                 <div class="min-w-[700px] space-y-2">
                                     <div class="grid grid-cols-[1.5fr_1fr_1fr_1fr_1.5fr_32px] gap-2 px-3 py-1.5 bg-[#F5F4F0] rounded-full text-[11px] font-bold text-stone-600">
-                                        <span>主要用途 / 說明</span>
-                                        <span>起造年份</span>
-                                        <span>平方公尺 (㎡)</span>
-                                        <span>坪數</span>
-                                        <span>現況說明 / 評估</span>
-                                        <span class="text-center">刪除</span>
+                                        <span>主要用途 / 說明</span><span>起造年份</span><span>平方公尺 (㎡)</span><span>坪數</span><span>現況說明 / 評估</span><span class="text-center">刪除</span>
                                     </div>
                                     <div id="unreg-building-rows-container" class="space-y-2"></div>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- 底部兩項合計 -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-stone-100 text-xs font-bold text-center">
                             <div class="text-stone-700">總平方公尺：<span id="sum-unreg-sqm" class="font-mono text-emerald-700">0.00 ㎡</span></div>
                             <div class="text-stone-700">總坪數：<span id="sum-unreg-ping" class="font-mono text-emerald-700">0.00 坪</span></div>
@@ -984,6 +934,7 @@
     <script src="js/tools.js"></script>
     <script src="js/expenses.js"></script>
     <script src="js/modules/case-management.js"></script>
+    <script src="js/modules/erp-tables-sync.js"></script>
     <script src="js/modules/real-estate-cases.js"></script>
     <script src="js/modules/land-basic.js"></script>
     <script src="js/modules/registered-building.js"></script>
@@ -1010,7 +961,19 @@
             'calculator': '試算專區'
         };
 
-        // 基礎 HTML 轉義，避免輸入引號或特殊字元造成破版
+        const CASE_ROUTE_MAP = {
+            'hq-eval': ['EVALUATION', '總部｜案件評估'],
+            'hq-signed': ['CONTRACTING', '總部｜簽約案件'],
+            'hq-closed': ['CLOSED', '總部｜結案中心'],
+            'hq-trash': ['JUNK', '總部｜廢件專區'],
+            'hq-failed': ['FAILED', '總部｜案件失敗'],
+            'renwu-eval': ['EVALUATION', '仁武｜案件評估'],
+            'renwu-signed': ['CONTRACTING', '仁武｜簽約案件'],
+            'renwu-closed': ['CLOSED', '仁武｜結案中心'],
+            'renwu-trash': ['JUNK', '仁武｜廢件專區'],
+            'renwu-failed': ['FAILED', '仁武｜案件失敗']
+        };
+
         function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -1020,7 +983,6 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // 讓所有 textarea 自動撐開，完整顯示內容、不出現內部滾輪
         window.autoGrowTextareas = function(root = document) {
             root.querySelectorAll('textarea').forEach(ta => {
                 ta.style.height = 'auto';
@@ -1037,7 +999,6 @@
             }
         });
 
-        // 開啟 / 強制關閉彈窗
         window.openEditModal = function(id) {
             const modal = document.getElementById(id || 'editCaseModal');
             if (modal) {
@@ -1083,7 +1044,6 @@
             document.getElementById('mobile-overlay')?.classList.remove('show');
         });
 
-        // 切換三分頁：基本資料 / 財務會計 / 案件調查
         window.switchModalTab = function(tab) {
             const panels = {
                 basic: document.getElementById('modal-tab-basic'),
@@ -1113,7 +1073,6 @@
             requestAnimationFrame(() => window.autoGrowTextareas(document.getElementById('editCaseModal') || document));
         };
 
-        // 從「基本資料」直接跳轉到「案件調查」的指定區塊
         window.jumpToSurveySection = function(sectionId) {
             window.switchModalTab('survey');
             setTimeout(() => {
@@ -1121,7 +1080,6 @@
             }, 50);
         };
 
-        // 依簽約金額自動換算 1~4 期應收金額
         window.recalcInstallments = function() {
             const total = Number(document.getElementById('contract-amount')?.value) || 0;
             for (let i = 1; i <= 4; i++) {
@@ -1131,7 +1089,6 @@
             }
         };
 
-        // 新增供應商列
         window.addSupplierRow = function(nameVal = '', costVal = '') {
             const container = document.getElementById('supplier-rows-container');
             if (!container) return;
@@ -1147,7 +1104,6 @@
             container.appendChild(row);
         };
 
-        // 自動計算簽約總金額與案件總利潤
         window.recalcFinanceSummary = function() {
             const contractVal = Number(document.getElementById('contract-amount')?.value) || 0;
             const commissionVal = Number(document.getElementById('edit-case-commission')?.value) || 0;
@@ -1165,7 +1121,6 @@
             if (pEl) pEl.textContent = fmt(profit);
         };
 
-        // 應備文件清單新增
         window.addDocFromInput = function() {
             const input = document.getElementById('new-doc-input');
             const val = input?.value.trim();
@@ -1234,39 +1189,37 @@
             const viewContent = document.getElementById('view-content');
 
             if (viewContent) {
-                if (moduleKey !== 'tools') {
+                if (!['tools', 'all-cases', 'real-estate-cases', 'expenses'].includes(moduleKey) && !moduleKey.startsWith('hq-') && !moduleKey.startsWith('renwu-')) {
                     viewContent.classList.remove('tools-mode');
                 }
 
                 if (moduleKey === 'tools' && typeof window.renderToolsView === 'function') {
                     viewContent.classList.add('tools-mode');
                     viewContent.innerHTML = window.renderToolsView();
-                } else if (moduleKey === 'expenses' && typeof window.renderExpensesModule === 'function') {
-                    window.renderExpensesModule();
-                } else if (moduleKey === 'hq-eval' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('EVALUATION', '總部｜案件評估');
-                } else if (moduleKey === 'hq-signed' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('CONTRACTING', '總部｜簽約案件');
-                } else if (moduleKey === 'hq-closed' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('CLOSED', '總部｜結案中心');
-                } else if (moduleKey === 'hq-trash' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('JUNK', '總部｜廢件專區');
-                } else if (moduleKey === 'hq-failed' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('FAILED', '總部｜案件失敗');
-                } else if (moduleKey === 'renwu-eval' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('EVALUATION', '仁武｜案件評估');
-                } else if (moduleKey === 'renwu-signed' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('CONTRACTING', '仁武｜簽約案件');
-                } else if (moduleKey === 'renwu-closed' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('CLOSED', '仁武｜結案中心');
-                } else if (moduleKey === 'renwu-trash' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('JUNK', '仁武｜廢件專區');
-                } else if (moduleKey === 'renwu-failed' && typeof window.renderCaseManagementView === 'function') {
-                    window.renderCaseManagementView('FAILED', '仁武｜案件失敗');
-                } else if (moduleKey === 'all-cases' && typeof window.renderCaseEvalSheetView === 'function') {
-                    window.renderCaseEvalSheetView();
-                } else if (moduleKey === 'real-estate-cases' && typeof window.renderRealEstateCasesView === 'function') {
-                    window.renderRealEstateCasesView();
+                } else if (moduleKey === 'expenses') {
+                    if (window.erpMultiSync && typeof window.erpMultiSync.open === 'function') {
+                        window.erpMultiSync.open('expenses', 'ALL');
+                    } else if (typeof window.renderExpensesModule === 'function') {
+                        window.renderExpensesModule();
+                    }
+                } else if (CASE_ROUTE_MAP[moduleKey] && typeof window.renderCaseManagementView === 'function') {
+                    const [status, routeTitle] = CASE_ROUTE_MAP[moduleKey];
+                    window.renderCaseManagementView(status, routeTitle);
+                } else if (moduleKey === 'all-cases') {
+                    if (window.erpMultiSync && typeof window.erpMultiSync.open === 'function') {
+                        window.erpMultiSync.open('evaluations', 'ALL');
+                    } else if (typeof window.renderCaseEvalSheetView === 'function') {
+                        window.renderCaseEvalSheetView();
+                    }
+                } else if (moduleKey === 'real-estate-cases') {
+                    if (window.erpMultiSync && typeof window.erpMultiSync.open === 'function') {
+                        window.erpMultiSync.open('realEstate', 'ALL');
+                    } else if (typeof window.renderRealEstateCasesView === 'function') {
+                        window.renderRealEstateCasesView();
+                    }
+                } else if ((moduleKey.startsWith('hq-') || moduleKey.startsWith('renwu-')) && typeof window.renderCaseManagementView === 'function') {
+                    const fallbackTitle = moduleKey.startsWith('renwu-') ? '仁武｜案件管理' : '總部｜案件管理';
+                    window.renderCaseManagementView('ALL', fallbackTitle);
                 } else {
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
                 }
