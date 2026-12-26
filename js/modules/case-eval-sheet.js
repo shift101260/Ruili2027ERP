@@ -1,6 +1,10 @@
 /**
  * 睿立集團 ERP｜案件評估表（封面 + 案件說明 + 照片 + 一鍵匯出 A4 PDF）
- * 對應文件：封面_2.docx / 案件說明.docx
+ * 對應文件：封面_3.docx / 案件說明_2.docx
+ * 列印規則：
+ *   第 1 頁：封面（僅顯示案件名稱、服務項目）
+ *   第 2 頁：案件說明（保留所有欄位，空白亦顯示）
+ *   第 3 頁起：上傳照片（每頁 2 張）
  */
 (function () {
     const STORAGE_KEY = 'ruili_case_eval_sheets_v1';
@@ -20,36 +24,56 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // 注入 A4 列印 CSS（只確保匯出 PDF 時零裁切）
+    // 注入 A4 列印 CSS（確保匯出 PDF 時零裁切、強制分頁）
     function injectPrintStyle() {
         if (document.getElementById('eval-sheet-print-style')) return;
         const style = document.createElement('style');
         style.id = 'eval-sheet-print-style';
         style.textContent = `
             .eval-a4-page {
-                width: 210mm; height: 297mm; background: #fff;
-                padding: 18mm 18mm; box-sizing: border-box;
-                display: flex; flex-direction: column;
+                width: 210mm;
+                height: 297mm;
+                background: #fff;
+                padding: 18mm 18mm;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
                 box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-                margin: 0 auto 16px auto; overflow: hidden;
+                margin: 0 auto 16px auto;
+                overflow: hidden;
             }
             .eval-vertical-title {
-                writing-mode: vertical-rl; text-orientation: upright;
-                letter-spacing: 0.35em; line-height: 1.6;
+                writing-mode: vertical-rl;
+                text-orientation: upright;
+                letter-spacing: 0.35em;
+                line-height: 1.6;
             }
-            @page { size: A4 portrait; margin: 0; }
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
             @media print {
                 body * { visibility: hidden !important; }
                 #eval-print-area, #eval-print-area * { visibility: visible !important; }
                 #eval-print-area {
-                    position: fixed !important; left: 0 !important; top: 0 !important;
-                    width: 210mm !important; z-index: 99999 !important; background: #fff !important;
+                    display: block !important;
+                    position: fixed !important;
+                    left: 0 !important;
+                    top: 0 !important;
+                    width: 210mm !important;
+                    z-index: 99999 !important;
+                    background: #fff !important;
                 }
                 .eval-a4-page {
-                    box-shadow: none !important; margin: 0 !important;
-                    page-break-after: always; break-after: page;
+                    box-shadow: none !important;
+                    margin: 0 !important;
+                    page-break-after: always !important;
+                    break-after: page !important;
                 }
-                .eval-a4-page:last-child { page-break-after: auto; break-after: auto; }
+                .eval-a4-page:last-child {
+                    page-break-after: auto !important;
+                    break-after: auto !important;
+                }
             }
         `;
         document.head.appendChild(style);
@@ -72,7 +96,7 @@
                     <div class="flex items-center gap-2">
                         <input id="eval-search" oninput="window.filterEvalList()" placeholder="搜尋案件..." class="px-3 py-1.5 border border-[#E5E2DC] rounded-xl text-xs bg-white focus:outline-none focus:border-[#C59B63]">
                         <button type="button" onclick="window.openEvalSheetModal()" class="px-4 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
-                            <i class="fa-solid fa-plus"></i><span>＋新增案件</span>
+                            <i class="fa-solid fa-plus"></i><span>新增案件</span>
                         </button>
                     </div>
                 </div>
@@ -82,12 +106,12 @@
                         <div class="eval-item p-4 rounded-xl border border-[#E5E2DC] bg-white hover:border-[#C59B63] transition flex items-center justify-between gap-3" data-name="${esc(item.caseName)}">
                             <div class="min-w-0 flex-1">
                                 <div class="font-bold text-sm text-[#2C2A29] truncate">${esc(item.caseName)}</div>
-                                <div class="text-xs text-[#C59B63] font-semibold mt-0.5">${esc(item.serviceItem || '未填服務項目')} ｜ ${esc(item.address || '未填地址')}</div>
-                                <div class="text-[11px] text-stone-400 font-mono mt-0.5">建檔：${esc(item.date || '')} ・ 報價：${esc(item.quote || '未填')} ・ 照片 ${item.photos?.length || 0} 張</div>
+                                <div class="text-xs text-[#C59B63] font-semibold mt-0.5">${esc(item.serviceItem || '未填服務項目')}</div>
+                                <div class="text-[11px] text-stone-400 font-mono mt-0.5">建檔：${esc(item.date || '未填')} ・ 報價：${esc(item.quote || '未填')} ・ 照片 ${item.photos?.length || 0} 張</div>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <button type="button" onclick="window.printEvalSheet('${item.id}')" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white rounded-lg text-xs font-bold cursor-pointer">
-                                    <i class="fa-solid fa-file-pdf mr-1"></i>匯出PDF
+                                    <i class="fa-solid fa-file-pdf mr-1"></i>列印 / 匯出PDF
                                 </button>
                                 <button type="button" onclick="window.openEvalSheetModal('${item.id}')" class="px-3 py-1.5 bg-[#FAFAF8] hover:bg-stone-100 border border-[#E5E2DC] text-stone-700 rounded-lg text-xs font-bold cursor-pointer">編輯</button>
                                 <button type="button" onclick="window.deleteEvalSheet('${item.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 cursor-pointer"><i class="fa-regular fa-trash-can"></i></button>
@@ -150,7 +174,7 @@
                             <input type="text" id="ev-quote" placeholder="例：100,000 元" class="w-full px-3 py-2 border border-stone-200 rounded-xl bg-white">
                         </div>
                         <div class="pt-2 border-t border-stone-200">
-                            <label class="block font-bold text-stone-600 mb-1.5">照片（可多選上傳，自動排版進 A4 附頁）</label>
+                            <label class="block font-bold text-stone-600 mb-1.5">照片（可多選上傳，列印時接續於第 3 頁起）</label>
                             <input type="file" id="ev-photo-input" accept="image/*" multiple onchange="window.handleEvalPhotoUpload(event)" class="text-xs">
                             <div id="ev-photo-preview" class="grid grid-cols-4 gap-2 mt-2"></div>
                         </div>
@@ -252,58 +276,80 @@
         window.renderCaseEvalSheetView();
     };
 
-    // 一鍵匯出 A4 PDF（第1頁：封面_2.docx直式版型 / 第2頁：案件說明.docx / 第3頁起：每頁2張照片）
+    // 列印 / 匯出 A4 PDF
     window.printEvalSheet = function (id) {
         const item = loadList().find(x => x.id === id);
         if (!item) return;
         const area = document.getElementById('eval-print-area');
         if (!area) return;
 
+        // 第 1 頁：封面（僅顯示 服務項目 與 案件名稱，無底部地址與日期）
         let html = `
             <div class="eval-a4-page justify-between">
-                <div class="flex justify-between border-b-2 border-[#C59B63] pb-2 text-xs font-bold text-[#C59B63]">
-                    <span>睿立集團</span><span>${esc(item.serviceItem)}</span>
+                <div class="flex justify-end border-b-2 border-[#C59B63] pb-2 text-sm font-bold text-[#C59B63]">
+                    <span>${esc(item.serviceItem)}</span>
                 </div>
                 <div class="flex-1 flex items-center justify-center py-8">
-                    <div class="border-r-2 border-l-2 border-[#E5E2DC] px-12 py-8">
-                        <div class="eval-vertical-title text-[46px] font-bold text-[#2C2A29]">${esc(item.caseName)}</div>
+                    <div class="border-r-2 border-l-2 border-[#E5E2DC] px-14 py-10">
+                        <div class="eval-vertical-title text-[52px] font-bold text-[#2C2A29]">${esc(item.caseName)}</div>
                     </div>
                 </div>
-                <div class="border-t border-stone-300 pt-3 flex justify-between items-end">
-                    <div>
-                        <div class="text-[10px] text-stone-400">案件地址</div>
-                        <div class="text-base font-bold text-[#2C2A29]">${esc(item.address)}</div>
-                    </div>
-                    <div class="text-xs font-mono text-stone-500">${esc(item.date)}</div>
-                </div>
+                <div class="h-6"></div>
             </div>
 
-            <div class="eval-a4-page space-y-4">
-                <div class="border-b-2 border-[#C59B63] pb-2 flex justify-between items-center">
-                    <span class="text-base font-bold text-[#2C2A29]">案件說明表</span>
-                    <span class="text-xs font-mono text-stone-500">建檔日期：${esc(item.date)}</span>
+            <!-- 第 2 頁：案件說明（完整保留所有欄位，沒打字也照常顯示） -->
+            <div class="eval-a4-page space-y-5">
+                <div class="border-b-2 border-[#C59B63] pb-2 text-base font-bold text-[#2C2A29]">
+                    案件說明
                 </div>
-                <div class="space-y-2.5 text-sm leading-relaxed">
+                <div class="space-y-4 text-[15px] leading-relaxed text-[#2C2A29]">
+                    <div><strong>建檔日期：</strong>${esc(item.date)}</div>
                     <div><strong>案件名稱：</strong>${esc(item.caseName)}</div>
                     <div><strong>服務項目：</strong>${esc(item.serviceItem)}</div>
                     <div><strong>案件地址：</strong>${esc(item.address)}</div>
                     <div><strong>地段地號：</strong>${esc(item.landNo)}</div>
-                    <div class="pt-2 border-t border-stone-200"><strong>案件說明：</strong><div class="mt-1 whitespace-pre-wrap">${esc(item.desc)}</div></div>
-                    <div class="pt-2 border-t border-stone-200"><strong>客戶請求：</strong><div class="mt-1 whitespace-pre-wrap">${esc(item.request)}</div></div>
-                    <div class="pt-2 border-t border-stone-200"><strong>案件回覆：</strong><div class="mt-1 whitespace-pre-wrap">${esc(item.reply)}</div></div>
-                    <div class="pt-2 border-t border-stone-200"><strong>案件報價：</strong>${esc(item.quote)}</div>
+
+                    <div class="pt-3 border-t border-stone-200 min-h-[75px]">
+                        <strong>案件說明：</strong>
+                        <div class="mt-1 whitespace-pre-wrap">${esc(item.desc)}</div>
+                    </div>
+
+                    <div class="pt-3 border-t border-stone-200 min-h-[75px]">
+                        <strong>客戶請求：</strong>
+                        <div class="mt-1 whitespace-pre-wrap">${esc(item.request)}</div>
+                    </div>
+
+                    <div class="pt-3 border-t border-stone-200 min-h-[75px]">
+                        <strong>案件回覆：</strong>
+                        <div class="mt-1 whitespace-pre-wrap">${esc(item.reply)}</div>
+                    </div>
+
+                    <div class="pt-3 border-t border-stone-200">
+                        <strong>案件報價：</strong>${esc(item.quote)}
+                    </div>
+
+                    <div class="pt-3 border-t border-stone-200">
+                        <strong>照片</strong>
+                    </div>
                 </div>
             </div>
         `;
 
+        // 第 3 頁起：接續上傳的照片（每頁 2 張）
         const photos = item.photos || [];
         for (let i = 0; i < photos.length; i += 2) {
             const pair = photos.slice(i, i + 2);
             html += `
                 <div class="eval-a4-page justify-between">
-                    <div class="border-b border-stone-300 pb-2 text-xs font-bold">${esc(item.caseName)} ｜ 現勘照片</div>
+                    <div class="border-b border-stone-300 pb-2 text-xs font-bold text-stone-600">
+                        ${esc(item.caseName)} ｜ 照片
+                    </div>
                     <div class="flex-1 flex flex-col justify-center gap-6 py-4 min-h-0">
-                        ${pair.map(src => `<div class="flex-1 min-h-0 flex items-center justify-center border border-stone-200 rounded-xl p-2"><img src="${src}" class="max-w-full max-h-full object-contain"></div>`).join('')}
+                        ${pair.map(src => `
+                            <div class="flex-1 min-h-0 flex items-center justify-center border border-stone-200 rounded-xl p-2">
+                                <img src="${src}" class="max-w-full max-h-full object-contain">
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
             `;
