@@ -256,14 +256,20 @@ async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全�
         <div class="space-y-4 w-full">
             <!-- 頂部控制列 -->
             <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row justify-between lg:items-center gap-3 shadow-sm">
-                <div>
-                    <h3 class="text-sm sm:text-base font-bold text-[#2C2A29] m-0">${escapeHtml(titleText)}</h3>
-                    <p class="text-xs text-stone-400 m-0 mt-0.5">管理全集團案件，支援關鍵字搜尋、勾選、刪除、雲端同步與狀態跨區塊拋轉。</p>
+                <div class="flex items-center gap-3 w-full lg:w-auto">
+                    <div class="shrink-0">
+                        <h3 class="text-sm sm:text-base font-bold text-[#2C2A29] m-0 whitespace-nowrap">${escapeHtml(titleText)}</h3>
+                        <p class="hidden lg:block text-xs text-stone-400 m-0 mt-0.5">管理全集團案件，支援關鍵字搜尋、勾選、刪除、雲端同步與狀態跨區塊拋轉。</p>
+                    </div>
+                    <div class="relative flex-1 lg:hidden">
+                        <input type="text" id="case-search-input-mobile" oninput="filterCases(this.value)" placeholder="搜尋案件、客戶、地址..." class="pl-3 pr-8 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-[#C59B63] transition w-full">
+                        <i class="fa-solid fa-magnifying-glass absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+                    </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative flex-1 sm:flex-none">
-                        <input type="text" id="case-search-input-inner" oninput="filterCases(this.value)" placeholder="搜尋案件、客戶、地址..." class="pl-3 pr-8 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-[#C59B63] transition w-full sm:w-48">
+                    <div class="relative hidden lg:block">
+                        <input type="text" id="case-search-input-inner" oninput="filterCases(this.value)" placeholder="搜尋案件、客戶、地址..." class="pl-3 pr-8 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-[#C59B63] transition w-48">
                         <i class="fa-solid fa-magnifying-glass absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
                     </div>
 
@@ -416,7 +422,7 @@ function renderAllSections() {
         }
     });
 
-    const currentKeyword = document.getElementById('case-search-input-inner')?.value || '';
+    const currentKeyword = (document.getElementById('case-search-input-mobile')?.value || document.getElementById('case-search-input-inner')?.value || '');
     if (currentKeyword.trim()) filterCases(currentKeyword);
 }
 
@@ -486,7 +492,7 @@ async function batchDeleteCases() {
 }
 
 function filterCases(keywordInput) {
-    const keyword = (keywordInput !== undefined ? keywordInput : (document.getElementById('case-search-input-inner')?.value || '')).toLowerCase().trim();
+    const keyword = (keywordInput !== undefined ? keywordInput : ((document.getElementById('case-search-input-mobile')?.value || document.getElementById('case-search-input-inner')?.value || ''))).toLowerCase().trim();
     document.querySelectorAll('.case-item-row').forEach(row => {
         const hay = (row.getAttribute('data-search') || '').toLowerCase();
         row.style.display = hay.includes(keyword) ? '' : 'none';
