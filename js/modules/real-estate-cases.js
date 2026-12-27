@@ -4,6 +4,7 @@
  */
 (function () {
     const STORAGE_KEY = 'RUILI_REAL_ESTATE_CASES_2026';
+    let currentPhotos = [];
 
     function loadCases() {
         try {
@@ -263,16 +264,17 @@
                                     <input type="text" id="re-crane" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">滴水</label>
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">滴水 / 中脊</label>
                                     <input type="text" id="re-eave" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">中脊</label>
-                                    <input type="text" id="re-ridge" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">備註</label>
                                     <textarea id="re-note" rows="3" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">照片（可多選上傳，列印時接續於後頁）</label>
+                                    <input type="file" id="re-photo-input" accept="image/*" multiple onchange="window.handleRealEstatePhotoUpload(event)" class="text-xs">
+                                    <div id="re-photo-preview" class="grid grid-cols-4 gap-2 mt-2"></div>
                                 </div>
                             </div>
                         </div>
@@ -358,16 +360,38 @@
                 document.getElementById('re-factory-size').value = item.factorySize || '';
                 document.getElementById('re-floor-area').value = item.floorArea || '';
                 document.getElementById('re-crane').value = item.crane || '';
-                document.getElementById('re-eave').value = item.eave || '';
-                document.getElementById('re-ridge').value = item.ridge || '';
+                document.getElementById('re-eave').value = [item.eave, item.ridge].filter(Boolean).join(' / ');
                 document.getElementById('re-note').value = item.note || '';
+                currentPhotos = item.photos ? JSON.parse(JSON.stringify(item.photos)) : [];
+                renderRealEstatePhotoPreview();
             }
         } else {
             if (titleEl) titleEl.textContent = '新增不動產買賣現勘紀錄';
             document.getElementById('re-id').value = '';
+            currentPhotos = [];
+            renderRealEstatePhotoPreview();
         }
         modal.classList.remove('hidden');
     };
+
+    window.handleRealEstatePhotoUpload = function (e) {
+        Array.from(e.target.files || []).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = ev => { currentPhotos.push(ev.target.result); renderRealEstatePhotoPreview(); };
+            reader.readAsDataURL(file);
+        });
+        e.target.value = '';
+    };
+    function renderRealEstatePhotoPreview() {
+        const box = document.getElementById('re-photo-preview');
+        if (!box) return;
+        box.innerHTML = currentPhotos.map((src, i) => `
+            <div class="relative rounded-lg overflow-hidden border border-stone-200">
+                <img src="${src}" class="w-full h-16 object-cover">
+                <button type="button" onclick="window.removeRealEstatePhoto(${i})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] cursor-pointer">×</button>
+            </div>`).join('');
+    }
+    window.removeRealEstatePhoto = function (i) { currentPhotos.splice(i, 1); renderRealEstatePhotoPreview(); };
 
     window.closeRealEstateModal = function () {
         document.getElementById('reCaseModal')?.classList.add('hidden');
@@ -398,8 +422,8 @@
             floorArea: document.getElementById('re-floor-area').value.trim(),
             crane: document.getElementById('re-crane').value.trim(),
             eave: document.getElementById('re-eave').value.trim(),
-            ridge: document.getElementById('re-ridge').value.trim(),
-            note: document.getElementById('re-note').value.trim()
+            note: document.getElementById('re-note').value.trim(),
+            photos: currentPhotos
         };
 
         const idx = list.findIndex(c => c.id === id);
@@ -408,7 +432,7 @@
         } else {
             list.unshift(record);
         }
-        saveCases(list);
+        try { saveCases(list); } catch { return alert('照片容量過大，超過瀏覽器本機儲存上限，請減少照片數量或先壓縮後再上傳。'); }
         window.closeRealEstateModal();
         window.renderRealEstateCasesView();
     };
@@ -438,7 +462,9 @@
 
         const today = new Date().toISOString().slice(0, 10);
 
-        area.innerHTML = `
+        const photos = item.photos || [];
+        const totalPages = 1 + Math.ceil(photos.length / 2);
+        let html = `
             <div class="re-a4-page">
                 <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
                     <div>
@@ -539,12 +565,8 @@
                             <div class="re-pdf-value">${esc(item.crane)}</div>
                         </div>
                         <div class="re-pdf-item">
-                            <div class="re-pdf-label">滴水</div>
-                            <div class="re-pdf-value">${esc(item.eave)}</div>
-                        </div>
-                        <div class="re-pdf-item full">
-                            <div class="re-pdf-label">中脊</div>
-                            <div class="re-pdf-value">${esc(item.ridge)}</div>
+                            <div class="re-pdf-label">滴水 / 中脊</div>
+                            <div class="re-pdf-value">${esc([item.eave, item.ridge].filter(Boolean).join(' / '))}</div>
                         </div>
                         <div class="re-pdf-item full">
                             <div class="re-pdf-label">備註</div>
@@ -555,10 +577,28 @@
 
                 <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #EAE4D9; padding-top:8px; font-size:10px; color:#B0A99F;">
                     <span>RUILI GROUP</span>
-                    <span style="font-family:monospace;">1 / 1</span>
+                    <span style="font-family:monospace;">1 / ${totalPages}</span>
                 </div>
             </div>
         `;
+        for (let i = 0; i < photos.length; i += 2) {
+            const pair = photos.slice(i, i + 2);
+            const pageNum = 2 + Math.floor(i / 2);
+            html += `
+            <div class="re-a4-page" style="gap:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
+                    <div style="font-size:16px; font-weight:700; color:#2C2A29; letter-spacing:0.1em;">${esc(item.name)} ｜ 現勘照片</div>
+                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.2em;">睿立集團</div>
+                </div>
+                <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; min-height:0;">
+                    ${pair.map(src => `<div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; border:1px solid #EAE4D9; border-radius:10px; padding:12px; background:#FAF8F4;"><img src="${src}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:6px;"></div>`).join('')}
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #EAE4D9; padding-top:8px; font-size:10px; color:#B0A99F;">
+                    <span>RUILI GROUP</span><span style="font-family:monospace;">${pageNum} / ${totalPages}</span>
+                </div>
+            </div>`;
+        }
+        area.innerHTML = html;
 
         window.ruiliExportPdf(area, '不動產買賣案件-' + (item.name || item.id) + '.pdf');
     };
