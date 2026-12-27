@@ -560,10 +560,6 @@
             </div>
         `;
 
-        document.body.classList.add('re-printing');
-        setTimeout(() => {
-            window.print();
-            document.body.classList.remove('re-printing');
-        }, 150);
+        window.ruiliExportPdf(area, '不動產買賣案件-' + (item.name || item.id) + '.pdf');
     };
 })();
