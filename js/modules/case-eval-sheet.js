@@ -496,10 +496,6 @@
         }
 
         area.innerHTML = html;
-        document.body.classList.add('eval-printing');
-        setTimeout(() => {
-            window.print();
-            document.body.classList.remove('eval-printing');
-        }, 150);
+        window.ruiliExportPdf(area, '案件評估表-' + (item.name || item.id) + '.pdf');
     };
 })();
