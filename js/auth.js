@@ -6,8 +6,11 @@
 
 const supabaseClient = window.supabase.createClient(
     window.RUILI_CONFIG.SUPABASE_URL,
-    window.RUILI_CONFIG.SUPABASE_ANON_KEY
+    window.RUILI_CONFIG.SUPABASE_ANON_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 );
+// 清掉舊版留在瀏覽器的登入憑證，避免自動登入
+Object.keys(localStorage).filter(k => k.startsWith('sb-') && k.endsWith('-auth-token')).forEach(k => localStorage.removeItem(k));
 window.supabaseClient = supabaseClient; // index.html 的 handleLogout 會用到
 
 let selectedBranch = 'hq'; // 預設入口：高雄總公司 ('hq' | 'renwu')
@@ -94,12 +97,4 @@ async function enterSystem(user, branch) {
     }
 }
 
-// 5. 頁面重整時自動檢查 Session
-(async function checkSession() {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (session?.user) {
-        const savedBranch = sessionStorage.getItem('ruili_branch') || 'hq';
-        selectedBranch = savedBranch;
-        await enterSystem(session.user, savedBranch);
-    }
-})();
+// 5. 不自動登入：每次開啟或重新整理都要輸入帳號密碼
