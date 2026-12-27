@@ -471,7 +471,7 @@
                         <div style="font-size:20px; font-weight:700; color:#2C2A29; letter-spacing:0.15em;">不動產買賣現勘評估表</div>
                         <div style="font-size:11px; color:#78716C; margin-top:2px;">列印日期：${today}</div>
                     </div>
-                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.2em;">睿立集團</div>
+                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.08em; white-space:nowrap;">天梁不動產股份有限公司</div>
                 </div>
 
                 <!-- 案件與價格 -->
@@ -588,7 +588,7 @@
             <div class="re-a4-page" style="gap:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
                     <div style="font-size:16px; font-weight:700; color:#2C2A29; letter-spacing:0.1em;">${esc(item.name)} ｜ 現勘照片</div>
-                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.2em;">睿立集團</div>
+                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.08em; white-space:nowrap;">天梁不動產股份有限公司</div>
                 </div>
                 <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; min-height:0;">
                     ${pair.map(src => `<div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; border:1px solid #EAE4D9; border-radius:10px; padding:12px; background:#FAF8F4;"><img src="${src}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:6px;"></div>`).join('')}
