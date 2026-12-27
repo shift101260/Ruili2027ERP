@@ -118,6 +118,32 @@ async function fetchCasesFromSupabase() {
         if (error) throw error;
 
         const remainingPending = new Set(getPendingDeletes());
+        // 本機有、雲端沒有的案件（連線修好前輸入的）先補傳雲端，避免被雲端空資料蓋掉
+        try {
+            const rawLocal = localStorage.getItem(CASES_CACHE_KEY);
+            const localCases = rawLocal ? JSON.parse(rawLocal) : [];
+            const cloudIds = new Set((data || []).map(r => r.id));
+            const localOnly = localCases.filter(c => c && c.id && !cloudIds.has(c.id) && !remainingPending.has(c.id));
+            for (const c of localOnly) {
+                const payload = {
+                    id: c.id,
+                    branch: c.branch || c.data?.branch || 'HQ',
+                    client_name: c.clientName || '',
+                    name: c.name || '',
+                    status: c.sectionStatus || 'EVALUATION',
+                    work_progress: c.progressStatus || '評估中',
+                    service_detail: c.serviceDetail || '',
+                    quote_amount: Number(c.quotePrice) || 0,
+                    contract_amount: Number(c.contractPrice) || 0,
+                    note: c.note || '',
+                    data: c.data || {},
+                    updated_at: new Date().toISOString()
+                };
+                const { error: upErr } = await window.supabaseClient.from('cases').upsert(payload);
+                if (upErr) console.warn('本機案件補傳失敗：', c.id, upErr.message);
+                else (data = data || []).push(payload);
+            }
+        } catch (e) { console.warn('本機案件補傳檢查失敗：', e.message); }
         allCasesStore = (data || [])
             .filter(row => !remainingPending.has(row.id))
             .map(row => ({
