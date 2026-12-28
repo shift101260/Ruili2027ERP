@@ -74,6 +74,7 @@ window.saveLandCalc = async function() {
         urbanArea: document.getElementById('urban-alt-area')?.value || '',
         urbanPrice: document.getElementById('urban-alt-price')?.value || '' };
     const c = currentCalcCase();
+    localStorage.setItem('ruili_land_calc_' + (c ? c.id : 'draft'), JSON.stringify(data));
     if (c) {
         c.data = { ...(c.data || {}), landCalc: data };
         if (typeof upsertCaseToSupabase === 'function') await upsertCaseToSupabase(c);
@@ -86,6 +87,7 @@ window.saveLandCalc = async function() {
 function restoreLandCalc() {
     const c = currentCalcCase();
     let data = c?.data?.landCalc;
+    if (!data?.rows?.some(r => r.area || r.price || r.land)) { try { data = JSON.parse(localStorage.getItem('ruili_land_calc_' + (c ? c.id : 'draft')) || 'null') || data; } catch(e) {} }
     if (!data) { try { data = JSON.parse(localStorage.getItem('ruili_land_calc_draft') || 'null'); } catch(e) {} }
     const container = document.getElementById('feedback-rows-container');
     if (container) container.innerHTML = '';

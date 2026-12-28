@@ -64,6 +64,7 @@ window.saveSolarCalc = async function() {
     SOLAR_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) data[id] = el.value; });
     const caseId = document.getElementById('edit-case-id')?.value;
     const c = (window.allCasesStore || []).find(x => String(x.id) === String(caseId));
+    localStorage.setItem('ruili_solar_calc_' + (c ? c.id : 'draft'), JSON.stringify(data));
     if (c) {
         c.data = { ...(c.data || {}), solarCalc: data };
         if (typeof upsertCaseToSupabase === 'function') await upsertCaseToSupabase(c);
@@ -77,6 +78,7 @@ function restoreSolarCalc() {
     const caseId = document.getElementById('edit-case-id')?.value;
     const c = (window.allCasesStore || []).find(x => String(x.id) === String(caseId));
     let data = c?.data?.solarCalc;
+    if (!data || !Object.values(data).some(v => v)) { try { data = JSON.parse(localStorage.getItem('ruili_solar_calc_' + (c ? c.id : 'draft')) || 'null') || data; } catch(e) {} }
     if (!data) { try { data = JSON.parse(localStorage.getItem('ruili_solar_calc_draft') || 'null'); } catch(e) {} }
     if (!data) return;
     SOLAR_FIELDS.forEach(id => { const el = document.getElementById(id); if (el && data[id] !== undefined) el.value = data[id]; });

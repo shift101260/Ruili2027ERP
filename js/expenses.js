@@ -405,9 +405,9 @@ function renderExpensesModule() {
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-                    ${window.ruiliRole !== 'renwu_staff' ? `<div class="flex rounded-xl border border-[#E5E2DC] overflow-hidden">
-                        <button type="button" onclick="switchExpenseBranch('HQ')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer ${viewExpenseBranch() === 'HQ' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">總公司</button>
-                        <button type="button" onclick="switchExpenseBranch('RENWU')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer ${viewExpenseBranch() === 'RENWU' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">仁武</button>
+                    ${window.ruiliRole !== 'renwu_staff' ? `<div class="flex rounded-xl border border-[#E5E2DC] overflow-hidden shrink-0">
+                        <button type="button" onclick="switchExpenseBranch('HQ')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer whitespace-nowrap ${viewExpenseBranch() === 'HQ' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">總公司</button>
+                        <button type="button" onclick="switchExpenseBranch('RENWU')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer whitespace-nowrap ${viewExpenseBranch() === 'RENWU' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">仁武</button>
                     </div>` : ''}
                     <label for="expense-year-select" class="text-xs font-bold text-stone-500 whitespace-nowrap">年度檔案</label>
                     <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer">
