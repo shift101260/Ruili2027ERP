@@ -318,7 +318,7 @@
                     </div>
                     <div class="px-5 py-3 bg-white border-t border-[#E5E2DC] flex items-center justify-end gap-2 shrink-0">
                         <button type="button" onclick="document.getElementById('evalSheetModal').classList.add('hidden')" class="px-4 py-2 border border-stone-200 rounded-xl text-xs font-bold text-stone-700 bg-white cursor-pointer">取消</button>
-                        <button type="button" onclick="window.saveEvalSheet()" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white rounded-xl text-xs font-bold cursor-pointer">儲存並封存</button>
+                        <button type="button" onclick="window.saveEvalSheet()" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white rounded-xl text-xs font-bold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>儲存</button>
                     </div>
                 </div>
             </div>

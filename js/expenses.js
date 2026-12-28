@@ -401,7 +401,6 @@ function renderExpensesModule() {
                     </div>
                     <div>
                         <h2 class="text-[15px] font-bold text-[#2C2A29] m-0">自填支出管理</h2>
-                        <p class="text-xs text-stone-400 m-0 mt-0.5">支援年度獨立存檔、個人明細對帳與全體項目分析</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
