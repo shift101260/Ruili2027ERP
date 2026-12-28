@@ -578,6 +578,7 @@ function openAddCaseModal(caseId = null) {
             setVal('edit-case-land-no', targetCase.data?.landNo || '');
             setVal('edit-case-description', targetCase.data?.description || '');
             setVal('edit-case-hq-eval', targetCase.data?.hqEval || '');
+            setVal('edit-case-source', targetCase.data?.source || '開發');
             currentProgressLog = Array.isArray(targetCase.data?.progressLog) ? JSON.parse(JSON.stringify(targetCase.data.progressLog)) : [];
         }
     } else {
@@ -593,6 +594,7 @@ function openAddCaseModal(caseId = null) {
         setVal('edit-case-land-no', '');
         setVal('edit-case-description', '');
         setVal('edit-case-hq-eval', '');
+        setVal('edit-case-source', '開發');
         currentProgressLog = [];
         setElText('edit-case-time-display', new Date().toLocaleString());
     }
@@ -650,6 +652,7 @@ async function saveNewCase() {
             landNo,
             description,
             hqEval,
+            source: document.getElementById('edit-case-source')?.value || '開發',
             progressLog: currentProgressLog,
             currentOwner: currentProgressLog.length ? (currentProgressLog[currentProgressLog.length-1].owner || '') : (existing?.data?.currentOwner || '')
         }
