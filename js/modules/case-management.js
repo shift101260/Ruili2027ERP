@@ -132,7 +132,7 @@ async function fetchCasesFromSupabase() {
                     client_name: c.clientName || '',
                     name: c.name || '',
                     status: c.sectionStatus || 'EVALUATION',
-                    work_progress: c.progressStatus || '評估中',
+                    work_progress: c.progressStatus || '案件評估',
                     service_detail: c.serviceDetail || '',
                     quote_amount: Number(c.quotePrice) || 0,
                     contract_amount: Number(c.contractPrice) || 0,
@@ -153,7 +153,7 @@ async function fetchCasesFromSupabase() {
                 clientName: row.client_name || '',
                 name: row.name || '',
                 serviceDetail: row.service_detail || '',
-                progressStatus: row.work_progress || '評估中',
+                progressStatus: row.work_progress || '案件評估',
                 sectionStatus: row.status || 'EVALUATION',
                 quotePrice: row.quote_amount || 0,
                 contractPrice: row.contract_amount || 0,
@@ -409,7 +409,7 @@ function renderAllSections() {
                             </button>
                         </td>
                         <td class="py-2.5 whitespace-nowrap">
-                            <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px]">${escapeHtml(c.progressStatus || '評估中')}</span>
+                            <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px]">${escapeHtml(c.progressStatus || '案件評估')}</span>
                         </td>
                         <td class="py-2.5 font-mono whitespace-nowrap">NT$ ${Number(c.quotePrice || 0).toLocaleString()}</td>
                         <td class="py-2.5 font-mono text-rose-600 font-semibold whitespace-nowrap">NT$ ${Number(c.contractPrice || 0).toLocaleString()}</td>
@@ -600,7 +600,7 @@ function openAddCaseModal(caseId = null) {
             setVal('edit-case-name', targetCase.name || '');
             setVal('edit-case-client', targetCase.clientName || '');
             setVal('edit-case-service-detail', targetCase.serviceDetail || '');
-            setVal('edit-case-progress-status', targetCase.progressStatus || '評估中');
+            setVal('edit-case-progress-status', ({'潛在':'潛在客戶','案件簽約':'簽約案件','結案':'結案中心','廢件':'廢件專區','失敗':'案件失敗'})[targetCase.progressStatus] || targetCase.progressStatus || '案件評估');
             setVal('quote-price-amount', targetCase.quotePrice || '');
             setVal('contract-amount', targetCase.contractPrice || '');
             setVal('edit-case-note', targetCase.note || '');
@@ -618,7 +618,7 @@ function openAddCaseModal(caseId = null) {
         setVal('edit-case-name', '');
         setVal('edit-case-client', '');
         setVal('edit-case-service-detail', '');
-        setVal('edit-case-progress-status', '評估中');
+        setVal('edit-case-progress-status', '案件評估');
         setVal('quote-price-amount', '');
         setVal('contract-amount', '');
         setVal('edit-case-note', '');
@@ -644,7 +644,7 @@ async function saveNewCase() {
     const name = document.getElementById('edit-case-name')?.value.trim() || '';
     const clientName = document.getElementById('edit-case-client')?.value.trim() || '';
     const serviceDetail = document.getElementById('edit-case-service-detail')?.value.trim() || '';
-    const progressStatus = document.getElementById('edit-case-progress-status')?.value || '評估中';
+    const progressStatus = document.getElementById('edit-case-progress-status')?.value || '案件評估';
     const quotePrice = document.getElementById('quote-price-amount')?.value || 0;
     const contractPrice = document.getElementById('contract-amount')?.value || 0;
     const note = document.getElementById('edit-case-note')?.value.trim() || '';
@@ -659,10 +659,10 @@ async function saveNewCase() {
     }
 
     let sectionStatus = 'EVALUATION';
-    if (progressStatus === '準備簽約' || progressStatus === '案件簽約') sectionStatus = 'CONTRACTING';
-    else if (progressStatus === '結案') sectionStatus = 'CLOSED';
-    else if (progressStatus === '廢件') sectionStatus = 'JUNK';
-    else if (progressStatus === '失敗') sectionStatus = 'FAILED';
+    if (progressStatus === '簽約案件') sectionStatus = 'CONTRACTING';
+    else if (progressStatus === '結案中心') sectionStatus = 'CLOSED';
+    else if (progressStatus === '廢件專區') sectionStatus = 'JUNK';
+    else if (progressStatus === '案件失敗') sectionStatus = 'FAILED';
 
     const existing = allCasesStore.find(c => c.id === id);
     const branch = existing?.branch || existing?.data?.branch || currentModuleBranch || 'HQ';
@@ -1215,7 +1215,7 @@ async function doImportOldCases(old) {
             clientName: o.clientName || '',
             name: o.clientName || o.serviceItem || '舊案件',
             serviceDetail: o.serviceDetail || o.serviceItem || '',
-            progressStatus: o.workProgress || o.status || '評估中',
+            progressStatus: o.workProgress || o.status || '案件評估',
             sectionStatus: statusMap[o.status] || 'EVALUATION',
             quotePrice: Number(o.quoteAmount) || 0,
             contractPrice: Number(o.contractAmount) || 0,
