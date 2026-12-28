@@ -33,8 +33,23 @@ window.ruiliExportPdf = async function (area, filename) {
         }
         const blob = pdf.output('blob');
         const file = new File([blob], filename, { type: 'application/pdf' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+        if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: filename });
+        } else if (window.showSaveFilePicker) {
+            // 電腦版：跳出儲存視窗，可選桌面等位置
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: filename,
+                    types: [{ description: 'PDF 檔案', accept: { 'application/pdf': ['.pdf'] } }]
+                });
+                const writable = await handle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+                throw e;
+            }
         } else {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
