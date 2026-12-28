@@ -285,6 +285,9 @@ async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全�
                     <button type="button" id="btn-batch-delete" onclick="batchDeleteCases()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-trash-can text-stone-500"></i>刪除
                     </button>
+                    <button type="button" onclick="openDeletedCases()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-trash-arrow-up text-stone-500"></i>恢復誤刪
+                    </button>
                     <button type="button" id="btn-sync-cases" onclick="refreshCasesFromCloud()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-rotate text-stone-500"></i>同步
                     </button>
@@ -1081,3 +1084,40 @@ window.toggleSolarRefModal = toggleSolarRefModal;
 window.calculateSolarAll = calculateSolarAll;
 
 console.log('睿立集團 ERP - 整合版 case-management.js (含 Supabase 同步與 6 大計算模組) 載入成功！');
+
+
+// 恢復誤刪（軟刪除回收區）
+function openDeletedCases() {
+    document.getElementById('deleted-cases-modal')?.remove();
+    const deleted = allCasesStore.filter(c => c.data?.deleted);
+    const rows = deleted.length ? deleted.map(c => `
+        <div class="flex items-center justify-between gap-3 py-2.5 border-b border-stone-100 text-xs">
+            <div class="min-w-0">
+                <div class="font-bold text-stone-800 truncate">${escapeHtml(c.name || c.clientName || '未命名案件')}</div>
+                <div class="text-stone-500">${c.branch === 'RENWU' ? '仁武' : '總部'}・刪除於 ${escapeHtml((c.data.deletedAt || '').slice(0, 10))}</div>
+            </div>
+            <button type="button" onclick="restoreCase('${c.id}')" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-lg text-xs font-bold cursor-pointer shrink-0">恢復</button>
+        </div>`).join('')
+        : '<p class="text-xs text-stone-400 py-6 text-center m-0">沒有被刪除的案件</p>';
+    document.body.insertAdjacentHTML('beforeend', `
+        <div id="deleted-cases-modal" class="fixed inset-0 z-[96] flex items-center justify-center p-3 bg-black/60">
+            <div class="bg-[#FAFAF8] rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-bold m-0">恢復誤刪案件</h3>
+                    <button type="button" onclick="document.getElementById('deleted-cases-modal').remove()" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button>
+                </div>
+                ${rows}
+            </div>
+        </div>`);
+}
+async function restoreCase(id) {
+    const c = allCasesStore.find(x => x.id === id);
+    if (!c) return;
+    c.data = { ...(c.data || {}), deleted: false };
+    delete c.data.deletedAt;
+    await upsertCaseToSupabase(c);
+    renderAllSections();
+    openDeletedCases();
+}
+window.openDeletedCases = openDeletedCases;
+window.restoreCase = restoreCase;
