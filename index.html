@@ -1261,6 +1261,7 @@
             try {
                 const { data } = await window.supabaseClient.from('cases').select('*');
                 cases = data || [];
+                if (window.ruiliRole === 'renwu_staff') cases = cases.filter(c => c.branch === 'RENWU');
             } catch(e) {}
             const fmt = n => 'NT$ ' + Number(n||0).toLocaleString();
             const statuses = [['EVALUATION','評估中','#D97706'],['CONTRACTING','簽約','#2563EB'],['CLOSED','結案','#059669'],['JUNK','廢件','#78716C'],['FAILED','失敗','#E11D48']];

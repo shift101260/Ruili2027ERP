@@ -184,7 +184,8 @@
     async function cloudUpsert(table, record) {
         const sb = window.supabaseClient; if (!sb) return false;
         const tries = [
-            { id: record.id, data: record, updated_at: new Date().toISOString() },
+            { id: record.id, branch: record.branch || 'HQ', data: record, updated_at: new Date().toISOString() },
+            { id: record.id, branch: record.branch || 'HQ', data: record },
             { id: record.id, data: record },
             { id: record.id, payload: record },
             { id: record.id, record: record }
@@ -205,7 +206,7 @@
         try {
             const { data, error } = await sb.from(table).select('*');
             if (error || !data) return;
-            const cloud = data.map(r => r.data || r.payload || r.record || r).filter(r => r && r.id);
+            const cloud = data.map(r => { const rec = r.data || r.payload || r.record || r; if (rec && !rec.branch && r.branch) rec.branch = r.branch; return rec; }).filter(r => r && r.id);
             const local = loadFn();
             const cloudIds = new Set(cloud.map(r => r.id));
             const localOnly = local.filter(r => !cloudIds.has(r.id));
@@ -222,7 +223,7 @@
         const vc = document.getElementById('view-content');
         if (!vc) return;
         vc.classList.remove('tools-mode');
-        const list = loadList();
+        const list = loadList().filter(x => window.ruiliRole !== 'renwu_staff' || (x.branch || 'HQ') === 'RENWU');
 
         vc.innerHTML = `
             <div class="space-y-4">
@@ -393,7 +394,8 @@
             request: document.getElementById('ev-req').value.trim(),
             reply: document.getElementById('ev-reply').value.trim(),
             quote: document.getElementById('ev-quote').value.trim(),
-            photos: currentPhotos
+            photos: currentPhotos,
+            branch: (loadList().find(x => x.id === id)?.branch) || (window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ')
         };
         const list = loadList().filter(x => x.id !== id);
         list.unshift(record);

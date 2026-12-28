@@ -14,7 +14,9 @@ const EXPENSE_CATEGORIES = [
     { name: '其他費用', badge: 'bg-stone-100 text-stone-700 border-stone-200' }
 ];
 
-const EXPENSE_MEMBERS = ['楊裕憲', '陳宥騰', '鄭家承', '樊靖畇', '楊淯淳'];
+const EXPENSE_MEMBERS_ALL = ['楊裕憲', '陳宥騰', '鄭家承', '樊靖畇', '楊淯淳'];
+function expenseMembers() { return window.ruiliRole === 'renwu_staff' ? ['鄭家承', '樊靖畇'] : EXPENSE_MEMBERS_ALL; }
+const EXPENSE_MEMBERS = EXPENSE_MEMBERS_ALL;
 
 const EXPENSE_YEARS_KEY = 'ruili_expenses_years_list';
 
@@ -69,12 +71,12 @@ function getExpenseData(year) {
     const rawData = localStorage.getItem(storageKey);
     if (!rawData) {
         const defaultData = {};
-        EXPENSE_MEMBERS.forEach(m => { defaultData[m] = []; });
+        expenseMembers().forEach(m => { defaultData[m] = []; });
         localStorage.setItem(storageKey, JSON.stringify(defaultData));
         return defaultData;
     }
     const parsed = JSON.parse(rawData);
-    EXPENSE_MEMBERS.forEach(m => {
+    expenseMembers().forEach(m => {
         if (!Array.isArray(parsed[m])) parsed[m] = [];
     });
     return parsed;
@@ -88,9 +90,11 @@ function saveExpenseData(year, data) {
 // ===== 雲端同步（Supabase expenses 表，每年一筆）=====
 async function expenseCloudUpsert(year, data) {
     const sb = window.supabaseClient; if (!sb) return;
-    const record = { id: 'expenses-' + year, year: Number(year), data: data };
+    const br = window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ';
+    const record = { id: 'expenses-' + year + '-' + br, year: Number(year), branch: br, data: data };
     const tries = [
-        { id: record.id, data: record, updated_at: new Date().toISOString() },
+        { id: record.id, branch: record.branch, data: record, updated_at: new Date().toISOString() },
+        { id: record.id, branch: record.branch, data: record },
         { id: record.id, data: record },
         { id: record.id, payload: record },
         { id: record.id, record: record }
@@ -104,7 +108,8 @@ async function expenseCloudSync() {
     try {
         const { data, error } = await sb.from('expenses').select('*');
         if (error || !data) return;
-        const cloud = data.map(r => r.data || r.payload || r.record || r).filter(r => r && r.year);
+        const myBr = window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ';
+        const cloud = data.map(r => { const rec = r.data || r.payload || r.record || r; if (rec && !rec.branch) rec.branch = r.branch || 'HQ'; return rec; }).filter(r => r && r.year && r.branch === myBr);
         const cloudYears = new Set(cloud.map(r => Number(r.year)));
         // 本機有、雲端沒有的年度補傳
         for (const y of getExpenseYears()) {
@@ -177,7 +182,7 @@ function exportExpensesPdf() {
     let totalItemsCount = 0;
     const categoryStats = {};
 
-    EXPENSE_MEMBERS.forEach(m => {
+    expenseMembers().forEach(m => {
         const list = data[m] || [];
         let sum = 0;
         list.forEach(item => {
@@ -246,7 +251,7 @@ function exportExpensesPdf() {
 
             <div class="section-title">一、個人與全體支出總覽</div>
             <div class="summary-grid">
-                ${EXPENSE_MEMBERS.map(m => `
+                ${expenseMembers().map(m => `
                     <div class="summary-card">
                         <div class="label">${escapeHtml(m)}</div>
                         <div class="val">NT$ ${memberTotals[m].toLocaleString()}</div>
@@ -347,7 +352,7 @@ function renderExpensesModule() {
     let totalItemsCount = 0;
     const categoryStats = {};
 
-    EXPENSE_MEMBERS.forEach(m => {
+    expenseMembers().forEach(m => {
         const list = data[m] || [];
         let sum = 0;
         list.forEach(item => {
@@ -418,7 +423,7 @@ function renderExpensesModule() {
 
                     <div class="w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
                         <div class="flex items-center gap-1 bg-[#F5F4F0] p-1 rounded-xl w-max">
-                            ${EXPENSE_MEMBERS.map(m => `
+                            ${expenseMembers().map(m => `
                                 <button type="button" onclick="switchExpenseMember('${m}')" class="px-3 py-1.5 text-xs font-bold rounded-lg transition whitespace-nowrap cursor-pointer border-0 ${currentExpenseMember === m ? 'bg-white text-[#2C2A29] shadow-sm' : 'bg-transparent text-stone-500 hover:text-[#2C2A29]'}">
                                     ${m}
                                 </button>
@@ -515,7 +520,7 @@ function renderExpensesModule() {
                     <h3 class="text-xs font-bold tracking-wider text-stone-500 m-0">${currentExpenseYear} 年度個人與全體支出總覽</h3>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                    ${EXPENSE_MEMBERS.map(m => {
+                    ${expenseMembers().map(m => {
                         const isActive = currentExpenseMember === m;
                         return `
                             <div onclick="switchExpenseMember('${m}')" class="rounded-2xl p-3.5 border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${isActive ? 'bg-[#FAF3E6] border-[#C59B63] shadow-sm' : 'bg-white border-[#E5E2DC] hover:border-stone-300'}">

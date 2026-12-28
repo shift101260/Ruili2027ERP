@@ -91,8 +91,10 @@ async function enterSystem(user, branch) {
     if (isRenwuOnly) {
         document.querySelectorAll('.nav-btn').forEach(btn => {
             const oc = btn.getAttribute('onclick') || '';
-            if (oc.includes("'hq-") || oc.includes("'all-cases'")) btn.style.display = 'none';
+            if (oc.includes("'hq-")) btn.style.display = 'none';
         });
+        document.querySelectorAll('button[onclick*="exportRuiliBackup"]').forEach(b => b.style.display = 'none');
+        document.querySelectorAll('*').forEach(el => { if (el.children.length === 0 && el.textContent.trim() === '總部案件管理') el.closest('div')?.style.setProperty('display','none'); });
     }
     loginScreen.classList.add('hidden');
     if (userEmailDisplay) userEmailDisplay.textContent = user.email;

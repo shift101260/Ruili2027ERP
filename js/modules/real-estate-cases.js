@@ -132,7 +132,8 @@
     async function cloudUpsert(table, record) {
         const sb = window.supabaseClient; if (!sb) return false;
         const tries = [
-            { id: record.id, data: record, updated_at: new Date().toISOString() },
+            { id: record.id, branch: record.branch || 'HQ', data: record, updated_at: new Date().toISOString() },
+            { id: record.id, branch: record.branch || 'HQ', data: record },
             { id: record.id, data: record },
             { id: record.id, payload: record },
             { id: record.id, record: record }
@@ -153,7 +154,7 @@
         try {
             const { data, error } = await sb.from(table).select('*');
             if (error || !data) return;
-            const cloud = data.map(r => r.data || r.payload || r.record || r).filter(r => r && r.id);
+            const cloud = data.map(r => { const rec = r.data || r.payload || r.record || r; if (rec && !rec.branch && r.branch) rec.branch = r.branch; return rec; }).filter(r => r && r.id);
             const local = loadFn();
             const cloudIds = new Set(cloud.map(r => r.id));
             const localOnly = local.filter(r => !cloudIds.has(r.id));
@@ -171,7 +172,7 @@
         if (!viewContent) return;
         viewContent.classList.remove('tools-mode');
 
-        const cases = loadCases();
+        const cases = loadCases().filter(c => window.ruiliRole !== 'renwu_staff' || (c.branch || 'HQ') === 'RENWU');
         viewContent.innerHTML = `
             <div class="space-y-4">
                 <!-- 頂部工具列（手機版上下兩排、電腦版左右並排） -->
@@ -359,10 +360,10 @@
 
     window.filterRealEstateList = function (keyword) {
         const q = (keyword || '').trim().toLowerCase();
-        const filtered = loadCases().filter(c =>
+        const filtered = loadCases().filter(c => (window.ruiliRole !== 'renwu_staff' || (c.branch || 'HQ') === 'RENWU') && (
             (c.name || '').toLowerCase().includes(q) ||
             (c.address || '').toLowerCase().includes(q) ||
-            (c.landNo || '').toLowerCase().includes(q)
+            (c.landNo || '').toLowerCase().includes(q))
         );
         const container = document.getElementById('re-cases-list-container');
         if (container) container.innerHTML = renderListHtml(filtered);
@@ -461,7 +462,8 @@
             crane: document.getElementById('re-crane').value.trim(),
             eave: document.getElementById('re-eave').value.trim(),
             note: document.getElementById('re-note').value.trim(),
-            photos: currentPhotos
+            photos: currentPhotos,
+            branch: (list.find(c => c.id === id)?.branch) || (window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ')
         };
 
         const idx = list.findIndex(c => c.id === id);
