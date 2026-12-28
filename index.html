@@ -344,7 +344,13 @@
                             <i class="fa-regular fa-folder w-3.5 text-center"></i><span>案件評估表</span>
                         </button>
                         <button onclick="switchModule('real-estate-cases', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
-                            <i class="fa-solid fa-house-chimney w-3.5 text-center"></i><span>不動產買賣案件</span>
+                            <i class="fa-solid fa-house-chimney w-3.5 text-center"></i><span>不動產買賣</span>
+                        </button>
+                        <button onclick="switchModule('factory-solar', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-solar-panel w-3.5 text-center"></i><span>工廠太陽能</span>
+                        </button>
+                        <button onclick="switchModule('house-solar', this)" class="nav-btn w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-800/80 text-stone-400 transition">
+                            <i class="fa-solid fa-solar-panel w-3.5 text-center"></i><span>住家型太陽能</span>
                         </button>
                     </div>
                 </div>
@@ -1098,6 +1104,7 @@
     <script src="js/expenses.js"></script>
     <script src="js/modules/case-management.js"></script>
     <script src="js/modules/real-estate-cases.js"></script>
+    <script src="js/modules/solar-cases.js"></script>
     <script src="js/modules/land-basic.js"></script>
     <script src="js/modules/registered-building.js"></script>
     <script src="js/modules/unregistered-building.js"></script>
@@ -1119,7 +1126,9 @@
             'renwu-trash': '仁武｜廢件專區',
             'renwu-failed': '仁武｜案件失敗',
             'all-cases': '案件評估表',
-            'real-estate-cases': '不動產買賣案件',
+            'real-estate-cases': '不動產買賣',
+            'factory-solar': '工廠太陽能',
+            'house-solar': '住家型太陽能',
             'tools': '工具專區',
             'expenses': '自填支出',
             'calculator': '試算專區'
@@ -1453,6 +1462,10 @@
                     window.renderCaseEvalSheetView();
                 } else if (moduleKey === 'real-estate-cases' && typeof window.renderRealEstateCasesView === 'function') {
                     window.renderRealEstateCasesView();
+                } else if (moduleKey === 'factory-solar' && typeof window.renderSolarCasesView === 'function') {
+                    window.renderSolarCasesView('factory');
+                } else if (moduleKey === 'house-solar' && typeof window.renderSolarCasesView === 'function') {
+                    window.renderSolarCasesView('house');
                 } else {
                     viewContent.innerHTML = `<p style="margin:0; color:#6b6661;">目前檢視模組：<strong style="color:#2C2A29;">${escapeHtml(title)}</strong>（已通過安全驗證，可開始串接 Supabase 資料表）</p>`;
                 }
@@ -1469,7 +1482,7 @@
         window.exportRuiliBackup = async function() {
             const backup = { exportedAt: new Date().toISOString(), cloud: {}, local: {} };
             const sb = window.supabaseClient;
-            for (const t of ['cases','case_evaluations','real_estate_cases','expenses','user_profiles']) {
+            for (const t of ['cases','case_evaluations','real_estate_cases','solar_cases','expenses','user_profiles','audit_logs']) {
                 try { const { data, error } = await sb.from(t).select('*'); backup.cloud[t] = error ? [] : data; }
                 catch(e) { backup.cloud[t] = []; }
             }
