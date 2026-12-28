@@ -16,7 +16,7 @@
     function loadLocal(cat) {
         try { return JSON.parse(localStorage.getItem(lsKey(cat)) || '[]'); } catch (e) { return []; }
     }
-    function saveLocal(cat, list) { localStorage.setItem(lsKey(cat), JSON.stringify(list)); }
+    function saveLocal(cat, list) { try { localStorage.setItem(lsKey(cat), JSON.stringify(list)); } catch (e) { try { localStorage.setItem(lsKey(cat), JSON.stringify(list.map(x => ({ ...x, photos: [] })))); } catch (e2) {} } }
 
     async function cloudUpsert(rec) {
         const sb = window.supabaseClient; if (!sb) return;
@@ -106,9 +106,7 @@
         const fileInput = document.getElementById('solar-photos');
         fileInput.addEventListener('change', () => {
             [...fileInput.files].forEach(f => {
-                const reader = new FileReader();
-                reader.onload = e => { photos.push(e.target.result); renderPhotoPreview(); };
-                reader.readAsDataURL(f);
+                window.ruiliCompressPhoto(f, dataUrl => { photos.push(dataUrl); renderPhotoPreview(); });
             });
         });
     };

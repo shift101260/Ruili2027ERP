@@ -419,9 +419,7 @@
 
     window.handleRealEstatePhotoUpload = function (e) {
         Array.from(e.target.files || []).forEach(file => {
-            const reader = new FileReader();
-            reader.onload = ev => { currentPhotos.push(ev.target.result); renderRealEstatePhotoPreview(); };
-            reader.readAsDataURL(file);
+            window.ruiliCompressPhoto(file, dataUrl => { currentPhotos.push(dataUrl); renderRealEstatePhotoPreview(); });
         });
         e.target.value = '';
     };
@@ -476,7 +474,7 @@
         } else {
             list.unshift(record);
         }
-        try { saveCases(list); cloudUpsert('real_estate_cases', record); } catch { return alert('照片容量過大，超過瀏覽器本機儲存上限，請減少照片數量或先壓縮後再上傳。'); }
+        try { saveCases(list); } catch { try { saveCases(list.map(x => x.id === record.id ? { ...x, photos: [] } : x)); } catch {} } cloudUpsert('real_estate_cases', record);
         window.closeRealEstateModal();
         window.renderRealEstateCasesView();
     };

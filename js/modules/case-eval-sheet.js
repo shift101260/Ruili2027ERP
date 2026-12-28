@@ -357,12 +357,7 @@
 
     window.handleEvalPhotoUpload = function (e) {
         Array.from(e.target.files || []).forEach(file => {
-            const reader = new FileReader();
-            reader.onload = ev => {
-                currentPhotos.push(ev.target.result);
-                renderEvalPhotoPreview();
-            };
-            reader.readAsDataURL(file);
+            window.ruiliCompressPhoto(file, dataUrl => { currentPhotos.push(dataUrl); renderEvalPhotoPreview(); });
         });
         e.target.value = '';
     };
@@ -403,11 +398,9 @@
         };
         const list = loadList().filter(x => x.id !== id);
         list.unshift(record);
-        try {
-            saveList(list);
-            cloudUpsert('case_evaluations', record);
-        } catch {
-            return alert('照片容量過大，超過瀏覽器本機儲存上限，請減少照片數量或先壓縮後再上傳。');
+        try { saveList(list); } catch { try { saveList(list.map(x => x.id === id ? { ...x, photos: [] } : x)); } catch {} }
+        cloudUpsert('case_evaluations', record);
+        if (false) {
         }
         document.getElementById('evalSheetModal').classList.add('hidden');
         window.renderCaseEvalSheetView();
