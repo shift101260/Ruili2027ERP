@@ -87,6 +87,13 @@ async function enterSystem(user, branch) {
     window.ruiliUser = user;
     window.ruiliRole = role;
 
+    // 仁武員工：隱藏總部選單與全部案件，只留仁武
+    if (isRenwuOnly) {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            const oc = btn.getAttribute('onclick') || '';
+            if (oc.includes("'hq-") || oc.includes("'all-cases'")) btn.style.display = 'none';
+        });
+    }
     loginScreen.classList.add('hidden');
     if (userEmailDisplay) userEmailDisplay.textContent = user.email;
 
