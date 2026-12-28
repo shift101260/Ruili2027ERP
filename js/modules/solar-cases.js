@@ -168,16 +168,16 @@
     window.exportSolarPdf = function (id) {
         const list = cache[currentCat] || loadLocal(currentCat);
         const r = list.find(x => x.id === id); if (!r) return;
-        const filled = FIELDS[currentCat].filter(([label]) => (r.fields || {})[label]);
+        const filled = FIELDS[currentCat];
         const photos = r.photos || [];
-        const perPage = 18;
+        const perPage = 16;
         const fieldPages = Math.max(1, Math.ceil(filled.length / perPage));
         const totalPages = fieldPages + Math.ceil(photos.length / 2);
         const pageStyle = 'width:794px;height:1123px;padding:48px 56px;box-sizing:border-box;background:#fff;display:flex;flex-direction:column;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#2C2A29;overflow:hidden;';
         let html = '';
         for (let pg = 0; pg < fieldPages; pg++) {
             const rows = filled.slice(pg * perPage, (pg + 1) * perPage).map(([label]) =>
-                `<div style="display:flex;border-bottom:1px dashed #E5E2DC;padding:9px 2px;"><div style="width:38%;font-size:13px;font-weight:700;color:#8A6D3B;">${esc(label)}</div><div style="flex:1;font-size:14px;">${esc(r.fields[label])}</div></div>`).join('');
+                `<div style="display:flex;border-bottom:1px dashed #E5E2DC;padding:9px 2px;"><div style="width:38%;font-size:13px;font-weight:700;color:#8A6D3B;">${esc(label)}</div><div style="flex:1;font-size:14px;">${esc((r.fields || {})[label] || '—')}</div></div>`).join('');
             html += `<div class="eval-a4-page" style="${pageStyle}">
                 <div style="height:4px;background:#C59B63;border-radius:2px;"></div>
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 0 6px;">
