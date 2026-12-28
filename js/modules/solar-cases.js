@@ -78,9 +78,12 @@
             </div>`).join('');
         view.innerHTML = `
             <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <div class="text-base font-extrabold text-stone-800">${CATS[cat]}（共 ${list.length} 件）</div>
-                    <button onclick="openSolarCaseModal()" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋ 新增</button>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 border-b border-[#E5E2DC]">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <h2 class="text-base font-bold text-[#2C2A29] m-0 whitespace-nowrap">${CATS[cat]}</h2>
+                        <span class="px-2 py-0.5 bg-[#F5F4F0] text-stone-600 rounded-full text-[11px] font-bold whitespace-nowrap">${list.length} 筆</span>
+                    </div>
+                    <button onclick="openSolarCaseModal()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"><i class="fa-solid fa-plus"></i><span>新增案件</span></button>
                 </div>
                 ${cards || '<p class="text-xs text-stone-400">尚無資料，按右上新增。</p>'}
             </div>
