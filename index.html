@@ -1366,20 +1366,39 @@
                 const data = raw ? JSON.parse(raw) : {};
                 Object.values(data).flat().forEach(it => { if ((it.date||'').startsWith(ym)) monthExpense += Number(it.amount)||0; });
             } catch(e) {}
+            const todayStr = new Date().toISOString().slice(0,10);
+            let receivedTotal = 0;
+            cases.forEach(c => { const f = (c.data && c.data.fields) || {}; [1,2,3,4].forEach(i => {
+                const amt = Number(f['inst-'+i+'-amt']) || 0; const dt = f['inst-'+i+'-date'] || '';
+                if (amt && dt && dt <= todayStr) receivedTotal += amt;
+            }); });
+            const outstandingTotal = Math.max(0, contractTotal - receivedTotal);
+            const srcCount = {};
+            cases.forEach(c => { const src = (c.data && c.data.source) || '未填'; srcCount[src] = (srcCount[src] || 0) + 1; });
+            const srcRows = Object.entries(srcCount).sort((a,b) => b[1]-a[1]).map(([src,n]) => {
+                const pct = cases.length ? Math.round(n / cases.length * 100) : 0;
+                return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;"><span style="width:84px;flex-shrink:0;">${src}</span><span style="flex:1;background:#F5F4F0;border-radius:6px;height:10px;overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:#C59B63;"></span></span><span style="width:76px;text-align:right;font-family:monospace;">${n} 件・${pct}%</span></div>`;
+            }).join('');
             const moneyCard = (label, value, sub) => `<div style="background:#fff;border:1px solid #E5E2DC;border-radius:16px;padding:16px;"><div style="font-size:12px;color:#78716C;">${label}</div><div style="font-size:22px;font-weight:800;color:#2C2A29;margin:4px 0;">${value}</div><div style="font-size:11px;color:#A8A29E;">${sub}</div></div>`;
             viewContent.innerHTML = `
             <div style="display:flex;flex-direction:column;gap:14px;">
                 <div style="font-size:16px;font-weight:800;color:#2C2A29;">戰情室總覽</div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
-                    ${branchCard('HQ','總部案件')}${branchCard('RENWU','仁武案件')}
+                    ${window.ruiliRole === 'renwu_staff' ? branchCard('RENWU','仁武案件') : branchCard('HQ','總部案件') + branchCard('RENWU','仁武案件')}
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
                     ${moneyCard('簽約總額（簽約＋結案）', fmt(contractTotal), '共 ' + signed.length + ' 件')}
                     ${moneyCard('評估中報價總額', fmt(quoteTotal), '還沒簽約的潛在金額')}
-                    ${moneyCard('仁武簽約額', fmt(renwuTotal), '仁武簽約＋結案 ' + renwuSigned.length + ' 件')}
+                    ${window.ruiliRole === 'renwu_staff' ? '' : moneyCard('仁武簽約額', fmt(renwuTotal), '仁武簽約＋結案 ' + renwuSigned.length + ' 件')}
                     ${moneyCard('本月支出', fmt(monthExpense), '自填支出本月合計')}
+                    ${moneyCard('已收金額', fmt(receivedTotal), '四期付款到期合計')}
+                    ${moneyCard('待收金額', fmt(outstandingTotal), '簽約總額減已收')}
                 </div>
-                            </div>`;
+                <div style="background:#fff;border:1px solid #E5E2DC;border-radius:16px;padding:16px;">
+                    <div style="font-size:13px;font-weight:700;margin-bottom:8px;">案件來源比例（行銷戰）</div>
+                    ${srcRows || '<p style="font-size:12px;color:#A8A29E;margin:0;">尚無案件</p>'}
+                </div>
+            </div>`;
         };
 
         window.switchModule = function(moduleKey, btnEl) {
