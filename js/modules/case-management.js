@@ -554,6 +554,17 @@ window.addProgressLog = function() {
 };
 window.removeProgressLog = function(i) { currentProgressLog.splice(i,1); renderProgressLog(); };
 
+
+const CASE_FIELD_IDS = ['edit-case-phone','edit-case-industry','edit-case-type','edit-case-service-type','edit-case-datetime','edit-case-sign-date','edit-case-close-date','edit-case-referrer','edit-case-commission','edit-case-commission-rule','edit-case-commission-schedule','edit-case-special-terms','inst-1-date','inst-1-pct','inst-1-amt','inst-1-note','inst-2-date','inst-2-pct','inst-2-amt','inst-2-note','inst-3-date','inst-3-pct','inst-3-amt','inst-3-note','inst-4-date','inst-4-pct','inst-4-amt','inst-4-note','land-city','land-district','land-section','land-owner','reg-bld-owner','reg-bld-address'];
+function collectCaseFields() {
+    const out = {};
+    CASE_FIELD_IDS.forEach(id => { const el = document.getElementById(id); if (el && el.value) out[id] = el.value; });
+    return out;
+}
+function restoreCaseFields(fields) {
+    CASE_FIELD_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.value = (fields && fields[id]) || ''; });
+}
+
 function openAddCaseModal(caseId = null) {
     const modal = document.getElementById('editCaseModal');
     if (!modal) {
@@ -579,6 +590,7 @@ function openAddCaseModal(caseId = null) {
             setVal('edit-case-description', targetCase.data?.description || '');
             setVal('edit-case-hq-eval', targetCase.data?.hqEval || '');
             setVal('edit-case-source', targetCase.data?.source || '開發');
+            restoreCaseFields(targetCase.data?.fields);
             currentProgressLog = Array.isArray(targetCase.data?.progressLog) ? JSON.parse(JSON.stringify(targetCase.data.progressLog)) : [];
         }
     } else {
@@ -595,6 +607,7 @@ function openAddCaseModal(caseId = null) {
         setVal('edit-case-description', '');
         setVal('edit-case-hq-eval', '');
         setVal('edit-case-source', '開發');
+        restoreCaseFields(null);
         currentProgressLog = [];
         setElText('edit-case-time-display', new Date().toLocaleString());
     }
@@ -653,6 +666,7 @@ async function saveNewCase() {
             description,
             hqEval,
             source: document.getElementById('edit-case-source')?.value || '開發',
+            fields: collectCaseFields(),
             progressLog: currentProgressLog,
             currentOwner: currentProgressLog.length ? (currentProgressLog[currentProgressLog.length-1].owner || '') : (existing?.data?.currentOwner || '')
         }
