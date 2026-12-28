@@ -1260,7 +1260,7 @@
             let cases = [];
             try {
                 const { data } = await window.supabaseClient.from('cases').select('*');
-                cases = data || [];
+                cases = (data || []).filter(c => !(c.data && c.data.deleted));
                 if (window.ruiliRole === 'renwu_staff') cases = cases.filter(c => c.branch === 'RENWU');
             } catch(e) {}
             const fmt = n => 'NT$ ' + Number(n||0).toLocaleString();

@@ -310,7 +310,7 @@ function exportExpensesPdf() {
                             <td>${escapeHtml(item.date)}</td>
                             <td>${escapeHtml(item.category)}</td>
                             <td class="text-right">NT$ ${Number(item.amount).toLocaleString()}</td>
-                            <td>${escapeHtml(item.note) || '-'}</td>
+                            <td>${item.invoice ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${item.invoice === '有發票' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'}">${escapeHtml(item.invoice)}</span> ` : ''}${escapeHtml(item.note) || '-'}</td>
                         </tr>
                     `).join('')}
                 </tbody>
@@ -460,7 +460,8 @@ function renderExpensesModule() {
                         <div class="lg:col-span-6">
                             <label class="block text-[11px] font-bold text-stone-500 mb-1">秘書備註說明</label>
                             <div class="flex items-center gap-2">
-                                <input type="text" id="exp-input-note" placeholder="例：是否有發票、案場名稱..." class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
+                                <select id="exp-input-invoice" class="box-border px-2 py-2 bg-white border border-stone-200 rounded-xl text-xs shrink-0"><option>有發票</option><option>無發票</option></select>
+                                <input type="text" id="exp-input-note" placeholder="例：案場名稱..." class="flex-1 min-w-0 box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs text-[#2C2A29] focus:outline-none focus:border-[#C59B63]">
                                 <button type="submit" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap cursor-pointer shrink-0">
                                     <i class="fa-solid fa-plus mr-1"></i>新增
                                 </button>
@@ -606,6 +607,7 @@ function addExpenseItem(event) {
     const category = document.getElementById('exp-input-category').value;
     const amount = Number(document.getElementById('exp-input-amount').value);
     const note = document.getElementById('exp-input-note').value.trim();
+    const invoice = document.getElementById('exp-input-invoice')?.value || '有發票';
 
     if (!date || !amount || amount <= 0) return;
 
@@ -615,6 +617,7 @@ function addExpenseItem(event) {
         date,
         category,
         amount,
+        invoice,
         note,
         checked: false
     });

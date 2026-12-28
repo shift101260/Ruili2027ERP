@@ -361,7 +361,7 @@ function renderAllSections() {
         const countBadge = document.getElementById(`count-${status}`);
         if (!container || !countBadge) return;
 
-        const filtered = allCasesStore.filter(c => {
+        const filtered = allCasesStore.filter(c => !c.data?.deleted).filter(c => {
             if (c.sectionStatus !== status) return false;
             if (currentModuleTitle.includes('總部') && (c.branch || 'HQ') !== 'HQ') return false;
             if (currentModuleTitle.includes('仁武') && (c.branch || 'HQ') !== 'RENWU') return false;
@@ -478,11 +478,14 @@ async function batchDeleteCases() {
         return;
     }
 
-    if (confirm(`確定要刪除選取的 ${selectedIds.length} 筆案件嗎？`)) {
+    if (confirm(`確定要刪除選取的 ${selectedIds.length} 筆案件嗎？（系統不顯示，Supabase 保留）`)) {
         isBatchBusy = true;
         setBatchControlsDisabled(true);
         try {
-            await deleteCasesFromSupabase(selectedIds);
+            for (const id of selectedIds) {
+                const c = allCasesStore.find(x => x.id === id);
+                if (c) { c.data = { ...(c.data || {}), deleted: true, deletedAt: new Date().toISOString() }; await upsertCaseToSupabase(c); }
+            }
             renderAllSections();
         } finally {
             isBatchBusy = false;
