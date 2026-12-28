@@ -994,9 +994,6 @@
 
             <!-- 底部固定操作列 -->
             <div class="px-5 py-3.5 border-t border-[#E5E2DC] bg-white flex items-center justify-between gap-3 shrink-0">
-                <button type="button" onclick="if(typeof approveCase==='function') approveCase(); else alert('已送出案件簽核');" class="px-4 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-signature"></i><span>案件簽核</span>
-                </button>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="forceCloseEditModal()" class="px-4 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 rounded-xl text-xs font-bold transition cursor-pointer">
                         取消
@@ -1014,7 +1011,7 @@
     <div id="land-change-modal" class="hidden fixed inset-0 z-[95] items-center justify-center p-3 bg-black/60" style="display:none">
         <div class="bg-[#FAFAF8] rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
             <div class="flex items-center justify-between"><h3 class="text-sm font-bold m-0">土地變更評估與回饋金試算</h3>
-            <button type="button" onclick="closeLandChangeModal()" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div>
+            <div class="flex items-center gap-2"><button type="button" onclick="saveLandCalc()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">儲存</button><button type="button" onclick="closeLandChangeModal()" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div></div>
             <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
                 <div class="text-xs font-bold">工廠面積換算</div>
                 <div class="p-3 grid grid-cols-2 gap-3">
@@ -1043,13 +1040,13 @@
     <div id="solar-modal" class="hidden fixed inset-0 z-[95] items-center justify-center p-3 bg-black/60" style="display:none">
         <div class="bg-[#FAFAF8] rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
             <div class="flex items-center justify-between"><h3 class="text-sm font-bold m-0">太陽能試算</h3>
-            <button type="button" onclick="closeSolarModal()" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div>
+            <div class="flex items-center gap-2"><button type="button" onclick="saveSolarCalc()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">儲存</button><button type="button" onclick="closeSolarModal()" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div></div>
             <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
                 <div class="text-xs font-bold">估算（初次拜訪粗估）</div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">屋頂坪數</label><input type="number" step="any" id="solar-roof-ping" value="" placeholder="例：300" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">台電躉購價（元/度）</label><input type="number" step="any" id="solar-taipower-price" value="4.5" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
-                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金坪數</label><input type="number" step="any" id="solar-est-rent-ping" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租賃坪數</label><input type="number" step="any" id="solar-est-rent-ping" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金單價（元/坪/月）</label><input type="number" step="any" id="solar-est-rent-unit-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">綠電價格（元/度）</label><input type="number" step="any" id="solar-est-green-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                 </div>
@@ -1060,7 +1057,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">板子片數</label><input type="number" step="any" id="solar-panel-count" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">單片瓦數（W）</label><input type="number" step="any" id="solar-panel-watt" value="590" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
-                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金坪數</label><input type="number" step="any" id="solar-rent-ping" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租賃坪數</label><input type="number" step="any" id="solar-rent-ping" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金單價（元/坪/月）</label><input type="number" step="any" id="solar-rent-unit-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">綠電價格（元/度）</label><input type="number" step="any" id="solar-green-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
                     <div><label class="block text-[11px] font-bold text-stone-600 mb-1">建置總成本</label><input type="number" step="any" id="solar-total-cost" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
@@ -1369,8 +1366,7 @@
                     ${moneyCard('仁武簽約額', fmt(renwuTotal), '仁武簽約＋結案 ' + renwuSigned.length + ' 件')}
                     ${moneyCard('本月支出', fmt(monthExpense), '自填支出本月合計')}
                 </div>
-                <p style="font-size:11px;color:#A8A29E;margin:0;">已收／待收金額待收款欄位接上後顯示；卡關提醒為下一版。</p>
-            </div>`;
+                            </div>`;
         };
 
         window.switchModule = function(moduleKey, btnEl) {

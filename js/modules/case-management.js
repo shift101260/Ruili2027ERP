@@ -8,6 +8,7 @@
 
 // 全域案件記憶體資料庫（從 Supabase 讀取後快取）
 let allCasesStore = [];
+Object.defineProperty(window, 'allCasesStore', { get: () => allCasesStore });
 let currentModuleStatus = 'ALL';
 let currentModuleTitle = '全集團案件管理中心';
 let currentModuleBranch = 'HQ';
@@ -169,6 +170,19 @@ async function fetchCasesFromSupabase() {
     return allCasesStore;
 }
 
+async function writeAuditLog(action, caseObj) {
+    try {
+        if (!window.supabaseClient) return;
+        const { data } = await window.supabaseClient.auth.getUser();
+        await window.supabaseClient.from('audit_logs').insert({
+            user_email: data?.user?.email || '',
+            action,
+            case_id: String(caseObj?.id || ''),
+            case_name: caseObj?.name || caseObj?.clientName || '',
+            branch: caseObj?.branch || 'HQ'
+        });
+    } catch (e) { /* 操作紀錄表未建時不影響系統 */ }
+}
 async function upsertCaseToSupabase(caseObj) {
     const normalized = {
         ...caseObj,

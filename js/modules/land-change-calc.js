@@ -2,7 +2,7 @@
 window.openLandChangeModal = function() {
     const m = document.getElementById('land-change-modal');
     if (m) { m.classList.remove('hidden'); m.style.display = 'flex'; }
-    if (!document.querySelector('.feedback-row')) window.addFeedbackRow();
+    restoreLandCalc();
 };
 window.closeLandChangeModal = function() {
     const m = document.getElementById('land-change-modal');
@@ -58,3 +58,48 @@ window.calcUrbanAltTotal = function() {
     const r = document.getElementById('urban-alt-result');
     if (r) r.value = 'NT$ ' + Math.round(area * 0.3 * price * 0.5).toLocaleString();
 };
+
+function currentCalcCase() {
+    const id = document.getElementById('edit-case-id')?.value;
+    return (window.allCasesStore || []).find(c => String(c.id) === String(id));
+}
+window.saveLandCalc = async function() {
+    const rows = [...document.querySelectorAll('.feedback-row')].map(r => ({
+        land: r.querySelector('input[type="text"]')?.value || '',
+        area: r.querySelector('.fb-area')?.value || '',
+        price: r.querySelector('.fb-price')?.value || '',
+        zone: r.querySelector('.fb-zone')?.value || '都內'
+    }));
+    const data = { rows,
+        urbanArea: document.getElementById('urban-alt-area')?.value || '',
+        urbanPrice: document.getElementById('urban-alt-price')?.value || '' };
+    const c = currentCalcCase();
+    if (c) {
+        c.data = { ...(c.data || {}), landCalc: data };
+        if (typeof upsertCaseToSupabase === 'function') await upsertCaseToSupabase(c);
+        alert('土地變更評估已儲存到這個案件');
+    } else {
+        localStorage.setItem('ruili_land_calc_draft', JSON.stringify(data));
+        alert('尚未選擇案件，已先存在本機');
+    }
+};
+function restoreLandCalc() {
+    const c = currentCalcCase();
+    let data = c?.data?.landCalc;
+    if (!data) { try { data = JSON.parse(localStorage.getItem('ruili_land_calc_draft') || 'null'); } catch(e) {} }
+    const container = document.getElementById('feedback-rows-container');
+    if (container) container.innerHTML = '';
+    if (data?.rows?.length) {
+        data.rows.forEach(r => {
+            window.addFeedbackRow();
+            const row = container.lastElementChild;
+            row.querySelector('input[type="text"]').value = r.land || '';
+            row.querySelector('.fb-area').value = r.area || '';
+            row.querySelector('.fb-price').value = r.price || '';
+            row.querySelector('.fb-zone').value = r.zone || '都內';
+        });
+    } else window.addFeedbackRow();
+    const ua = document.getElementById('urban-alt-area'); if (ua) ua.value = data?.urbanArea || '';
+    const up = document.getElementById('urban-alt-price'); if (up) up.value = data?.urbanPrice || '';
+    window.calcFeedbackTotal(); window.calcUrbanAltTotal();
+}

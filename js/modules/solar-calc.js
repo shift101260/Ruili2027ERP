@@ -3,6 +3,7 @@ function setSolarText(id, text) { const el = document.getElementById(id); if (el
 window.openSolarModal = function() {
     const m = document.getElementById('solar-modal');
     if (m) { m.classList.remove('hidden'); m.classList.add('flex'); m.style.setProperty('display','flex','important'); }
+    restoreSolarCalc();
     window.calculateSolarAll();
 };
 window.closeSolarModal = function() {
@@ -56,3 +57,27 @@ window.calculateSolarAll = function() {
         setSolarText('res-solar-payback-years', (payback > 0 && isFinite(payback)) ? payback.toFixed(1) + ' 年' : '0.0 年');
     } catch (e) { console.error('太陽能試算異常已被攔截：', e); }
 };
+
+const SOLAR_FIELDS = ['solar-roof-ping','solar-taipower-price','solar-est-rent-ping','solar-est-rent-unit-price','solar-est-green-price','solar-panel-count','solar-panel-watt','solar-rent-ping','solar-rent-unit-price','solar-green-price','solar-total-cost'];
+window.saveSolarCalc = async function() {
+    const data = {};
+    SOLAR_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) data[id] = el.value; });
+    const caseId = document.getElementById('edit-case-id')?.value;
+    const c = (window.allCasesStore || []).find(x => String(x.id) === String(caseId));
+    if (c) {
+        c.data = { ...(c.data || {}), solarCalc: data };
+        if (typeof upsertCaseToSupabase === 'function') await upsertCaseToSupabase(c);
+        alert('太陽能試算已儲存到這個案件');
+    } else {
+        localStorage.setItem('ruili_solar_calc_draft', JSON.stringify(data));
+        alert('尚未選擇案件，已先存在本機');
+    }
+};
+function restoreSolarCalc() {
+    const caseId = document.getElementById('edit-case-id')?.value;
+    const c = (window.allCasesStore || []).find(x => String(x.id) === String(caseId));
+    let data = c?.data?.solarCalc;
+    if (!data) { try { data = JSON.parse(localStorage.getItem('ruili_solar_calc_draft') || 'null'); } catch(e) {} }
+    if (!data) return;
+    SOLAR_FIELDS.forEach(id => { const el = document.getElementById(id); if (el && data[id] !== undefined) el.value = data[id]; });
+}
