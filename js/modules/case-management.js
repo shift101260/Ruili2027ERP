@@ -513,7 +513,7 @@ function renderProgressLog() {
         return `<div class="flex items-start gap-2 text-xs bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl px-3 py-2">
             <span class="font-mono text-stone-500 whitespace-nowrap">${escapeHtml(r.date || '')}</span>
             <span class="bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap">${escapeHtml(r.type || '')}</span>
-            <span class="flex-1 text-stone-700">${escapeHtml(r.text || '')}${r.owner ? ` <span class="text-stone-400">｜目前：${escapeHtml(r.owner)}</span>` : ''}${r.by ? ` <span class="text-stone-400">（${escapeHtml(r.by)}）</span>` : ''}</span>
+            <span class="flex-1 text-stone-700">${r.handler ? escapeHtml(r.handler) + '：' : ''}${escapeHtml(r.text || '')}${r.owner ? ` <span class="text-stone-400">→ 交給 ${escapeHtml(r.owner)}</span>` : ''}${r.by ? ` <span class="text-stone-400">（${escapeHtml(r.by)}）</span>` : ''}</span>
             <button type="button" onclick="removeProgressLog(${i})" class="text-stone-300 hover:text-rose-500 bg-transparent border-0 cursor-pointer">×</button>
         </div>`;
     }).join('');
@@ -524,6 +524,7 @@ window.addProgressLog = function() {
     currentProgressLog.push({
         date: document.getElementById('progress-date')?.value || new Date().toISOString().slice(0,10),
         type: document.getElementById('progress-type')?.value || '其他',
+        handler: document.getElementById('progress-handler')?.value.trim() || '',
         owner: document.getElementById('progress-owner')?.value.trim() || '',
         text,
         by: window.ruiliUser?.email || ''
