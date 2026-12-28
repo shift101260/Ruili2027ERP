@@ -88,7 +88,6 @@ function restoreLandCalc() {
     const c = currentCalcCase();
     let data = c?.data?.landCalc;
     if (!data?.rows?.some(r => r.area || r.price || r.land)) { try { data = JSON.parse(localStorage.getItem('ruili_land_calc_' + (c ? c.id : 'draft')) || 'null') || data; } catch(e) {} }
-    if (!data) { try { data = JSON.parse(localStorage.getItem('ruili_land_calc_draft') || 'null'); } catch(e) {} }
     const container = document.getElementById('feedback-rows-container');
     if (container) container.innerHTML = '';
     if (data?.rows?.length) {
