@@ -62,18 +62,15 @@
         view.innerHTML = '<p style="color:#78716C;font-size:13px;">載入中...</p>';
         const list = await sync(cat);
         const cards = list.map(r => `
-            <div class="bg-white border border-[#E5E2DC] rounded-2xl p-4 space-y-1">
-                <div class="flex items-center justify-between">
-                    <div class="font-bold text-sm text-stone-800">${esc((r.fields && (r.fields['公司名稱'] || r.fields['屋主姓名'])) || r.name || '未命名')}</div>
-                    <span class="text-[11px] text-stone-400">${esc(r.date || '')}</span>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-4 py-3 rounded-xl border border-[#E5E2DC] bg-[#FAFAF8] hover:border-[#C59B63] transition">
+                <div class="w-full min-w-0">
+                    <div class="font-bold text-sm text-[#2C2A29] truncate">${esc(r.name || '未命名')}</div>
+                    <div class="text-xs text-[#C59B63] font-semibold mt-0.5">${esc((r.fields && (r.fields['工廠地址'] || r.fields['住家地址'])) || r.date || '')}</div>
                 </div>
-                ${(r.fields && (r.fields['工廠地址'] || r.fields['住家地址'])) ? `<div class="text-xs text-stone-500">${esc(r.fields['工廠地址'] || r.fields['住家地址'])}</div>` : ''}
-                
-                ${r.photos && r.photos.length ? `<div class="flex gap-2 pt-1">${r.photos.slice(0,4).map(p => `<img src="${p}" class="w-16 h-16 object-cover rounded-lg border border-stone-200">`).join('')}</div>` : ''}
-                <div class="flex gap-2 pt-2">
-                    <button onclick="openSolarCaseModal('${r.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 rounded-lg text-xs font-bold text-stone-700 border-0 cursor-pointer">編輯</button>
-                    <button onclick="deleteSolarCase('${r.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-rose-100 rounded-lg text-xs font-bold text-rose-600 border-0 cursor-pointer">刪除</button>
-                    <button onclick="exportSolarPdf('${r.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 rounded-lg text-xs font-bold text-stone-700 border-0 cursor-pointer"><i class="fa-solid fa-file-pdf mr-1"></i>列印 / 匯出PDF</button>
+                <div class="flex items-center justify-end gap-1.5 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200/60">
+                    <button type="button" onclick="exportSolarPdf('${r.id}')" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"><i class="fa-solid fa-file-pdf mr-1"></i>列印 / 匯出PDF</button>
+                    <button type="button" onclick="openSolarCaseModal('${r.id}')" class="px-3 py-1.5 bg-white hover:bg-stone-100 border border-[#E5E2DC] text-stone-700 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">編輯</button>
+                    <button type="button" onclick="deleteSolarCase('${r.id}')" class="p-1.5 text-stone-400 hover:text-rose-500 hover:bg-rose-50 border-0 bg-transparent rounded-lg cursor-pointer shrink-0" title="刪除"><i class="fa-regular fa-trash-can"></i></button>
                 </div>
             </div>`).join('');
         view.innerHTML = `
@@ -170,20 +167,45 @@
     window.exportSolarPdf = function (id) {
         const list = cache[currentCat] || loadLocal(currentCat);
         const r = list.find(x => x.id === id); if (!r) return;
-        const rows = FIELDS[currentCat].map(([label]) => {
-            const v = (r.fields || {})[label]; if (!v) return '';
-            return `<tr><td style="border:1px solid #ddd;padding:6px 10px;font-weight:bold;width:38%;background:#FAF8F5;">${esc(label)}</td><td style="border:1px solid #ddd;padding:6px 10px;">${esc(v)}</td></tr>`;
-        }).join('');
-        const photosHtml = (r.photos || []).map(p => `<img src="${p}" style="width:48%;margin:1%;border-radius:8px;">`).join('');
+        const filled = FIELDS[currentCat].filter(([label]) => (r.fields || {})[label]);
+        const photos = r.photos || [];
+        const perPage = 18;
+        const fieldPages = Math.max(1, Math.ceil(filled.length / perPage));
+        const totalPages = fieldPages + Math.ceil(photos.length / 2);
+        const pageStyle = 'width:794px;height:1123px;padding:48px 56px;box-sizing:border-box;background:#fff;display:flex;flex-direction:column;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#2C2A29;overflow:hidden;';
+        let html = '';
+        for (let pg = 0; pg < fieldPages; pg++) {
+            const rows = filled.slice(pg * perPage, (pg + 1) * perPage).map(([label]) =>
+                `<div style="display:flex;border-bottom:1px dashed #E5E2DC;padding:9px 2px;"><div style="width:38%;font-size:13px;font-weight:700;color:#8A6D3B;">${esc(label)}</div><div style="flex:1;font-size:14px;">${esc(r.fields[label])}</div></div>`).join('');
+            html += `<div class="eval-a4-page" style="${pageStyle}">
+                <div style="height:4px;background:#C59B63;border-radius:2px;"></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 0 6px;">
+                    <span style="font-size:12px;font-weight:700;letter-spacing:0.25em;color:#C59B63;">睿立集團</span>
+                    <span style="font-size:12.5px;font-weight:700;color:#fff;background:#C59B63;padding:5px 16px;border-radius:999px;">${CATS[currentCat]}</span>
+                </div>
+                <div style="font-size:26px;font-weight:800;margin:10px 0 4px;">${esc(r.name || CATS[currentCat] + '評估申請表')}</div>
+                <div style="font-size:12px;color:#999;margin-bottom:14px;">列印日期：${new Date().toISOString().slice(0,10)}</div>
+                <div>${rows || '<div style="font-size:13px;color:#999;">（尚未填寫欄位）</div>'}</div>
+                <div style="margin-top:auto;display:flex;justify-content:space-between;border-top:1px solid #EAE4D9;padding-top:12px;">
+                    <span style="font-size:10px;letter-spacing:0.2em;color:#B0A99F;">RUILI GROUP</span>
+                    <span style="font-size:10px;color:#B0A99F;font-family:monospace;">${pg + 1} / ${totalPages}</span>
+                </div></div>`;
+        }
+        for (let i = 0; i < photos.length; i += 2) {
+            const pair = photos.slice(i, i + 2);
+            html += `<div class="eval-a4-page" style="${pageStyle}">
+                <div style="height:4px;background:#C59B63;border-radius:2px;"></div>
+                <div style="font-size:18px;font-weight:800;margin:18px 0 14px;">照片</div>
+                ${pair.map(p => `<img src="${p}" style="width:100%;max-height:460px;object-fit:contain;border-radius:10px;margin-bottom:16px;">`).join('')}
+                <div style="margin-top:auto;display:flex;justify-content:space-between;border-top:1px solid #EAE4D9;padding-top:12px;">
+                    <span style="font-size:10px;letter-spacing:0.2em;color:#B0A99F;">RUILI GROUP</span>
+                    <span style="font-size:10px;color:#B0A99F;font-family:monospace;">${fieldPages + i / 2 + 1} / ${totalPages}</span>
+                </div></div>`;
+        }
         const area = document.createElement('div');
-        area.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;padding:32px;font-family:sans-serif;color:#2C2A29;';
-        area.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #C59B63;padding-bottom:10px;margin-bottom:16px;">
-            <div style="font-size:20px;font-weight:800;">${CATS[currentCat]}評估申請表</div>
-            <div style="font-size:13px;letter-spacing:2px;">睿立集團</div></div>
-            <table style="width:100%;border-collapse:collapse;font-size:13px;">${rows}</table>
-            ${photosHtml ? `<div style="margin-top:16px;font-weight:bold;">照片</div><div>${photosHtml}</div>` : ''}`;
+        area.innerHTML = html;
         document.body.appendChild(area);
-        const name = (r.fields && (r.fields['公司名稱'] || r.fields['屋主姓名'])) || r.name || r.id;
+        const name = r.name || r.id;
         Promise.resolve(window.ruiliExportPdf(area, CATS[currentCat] + '-' + name + '.pdf')).finally(() => area.remove());
     };
     window.deleteSolarCase = async function (id) {
