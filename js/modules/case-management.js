@@ -300,7 +300,8 @@ async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全�
                         <i class="fa-solid fa-trash-can text-stone-500"></i>刪除
                     </button>
                     <button type="button" onclick="openDeletedCases()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
-                        <i class="fa-solid fa-trash-arrow-up text-stone-500"></i>恢復誤刪
+                        <i class="fa-solid fa-trash-arrow-up text-stone-500"></i>恢復誤刪</button>
+                    <button type="button" onclick="importOldCases()" class="px-3 py-2 bg-white hover:bg-stone-50 border border-[#E5E2DC] rounded-xl text-xs font-bold text-stone-700 whitespace-nowrap cursor-pointer"><i class="fa-solid fa-file-import text-stone-500"></i>匯入舊案件
                     </button>
                     <button type="button" id="btn-sync-cases" onclick="refreshCasesFromCloud()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-rotate text-stone-500"></i>同步
@@ -1154,3 +1155,60 @@ async function restoreCase(id) {
 }
 window.openDeletedCases = openDeletedCases;
 window.restoreCase = restoreCase;
+
+// 匯入舊系統案件（本機 RUILI_SYSTEM_CASES_2026 或備份檔）
+window.importOldCases = async function() {
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem('RUILI_SYSTEM_CASES_2026') || 'null'); } catch(e) {}
+    if (!Array.isArray(old) || !old.length) {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json';
+        inp.onchange = async () => {
+            try {
+                const txt = await inp.files[0].text(); const j = JSON.parse(txt);
+                let v = j?.local?.RUILI_SYSTEM_CASES_2026;
+                if (typeof v === 'string') v = JSON.parse(v);
+                if (Array.isArray(v)) doImportOldCases(v); else alert('備份檔裡找不到舊案件資料');
+            } catch(e) { alert('讀取備份檔失敗：' + e.message); }
+        };
+        inp.click(); return;
+    }
+    doImportOldCases(old);
+};
+async function doImportOldCases(old) {
+    const statusMap = { '案件評估':'EVALUATION', '簽約案件':'CONTRACTING', '已簽約':'CONTRACTING', '結案':'CLOSED', '廢件':'JUNK', '失敗':'FAILED' };
+    const sourceMap = { '股東':'股東案件', '工廠健檢':'網站/臉書' };
+    const existingIds = new Set(allCasesStore.map(c => String(c.id)));
+    let added = 0, skipped = 0;
+    for (const o of old) {
+        const id = 'old-' + (o.id || (o.clientName + '-' + o.createdAt));
+        if (existingIds.has(id)) { skipped++; continue; }
+        const fields = {};
+        [1,2,3,4].forEach(i => {
+            if (o['pay'+i+'Date']) fields['inst-'+i+'-date'] = o['pay'+i+'Date'];
+            if (o['pay'+i+'Percent']) fields['inst-'+i+'-pct'] = o['pay'+i+'Percent'];
+            const pct = Number(o['pay'+i+'Percent']) || 0;
+            if (pct && o.contractAmount) fields['inst-'+i+'-amt'] = Math.round(o.contractAmount * pct / 100);
+        });
+        if (o.referrer) fields['edit-case-referrer'] = o.referrer;
+        const c = {
+            id, branch: 'HQ',
+            clientName: o.clientName || '',
+            name: o.clientName || o.serviceItem || '舊案件',
+            serviceDetail: o.serviceDetail || o.serviceItem || '',
+            progressStatus: o.workProgress || o.status || '評估中',
+            sectionStatus: statusMap[o.status] || 'EVALUATION',
+            quotePrice: Number(o.quoteAmount) || 0,
+            contractPrice: Number(o.contractAmount) || 0,
+            note: o.salesNote || '',
+            data: { branch:'HQ', address:o.address||'', landNo:o.landNumber||'', description:o.caseDesc||'',
+                source: sourceMap[o.caseSource] || o.caseSource || '其他', fields,
+                oldImport: { landMaster:o.landMaster||'', landDetails:o.landDetails||null, caseCosts:o.caseCosts||null,
+                    feedbackLands:o.feedbackLands||null, solarData:o.solarData||null, noSignReason:o.noSignReason||'',
+                    registeredBuildings:o.registeredBuildings||null, unregisteredBuildings:o.unregisteredBuildings||null } }
+        };
+        await upsertCaseToSupabase(c);
+        added++;
+    }
+    renderAllSections();
+    alert('匯入完成：新增 ' + added + ' 筆，略過重複 ' + skipped + ' 筆（付款期程已一併帶入）');
+}
