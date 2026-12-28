@@ -24,15 +24,15 @@ window.addFeedbackRow = function() {
     const c = document.getElementById('feedback-rows-container');
     if (!c) return;
     c.insertAdjacentHTML('beforeend', `
-        <div class="feedback-row grid grid-cols-[1.5fr_1fr_1fr_1.2fr_1.2fr_32px] gap-2 items-center bg-white p-2 rounded-lg border border-stone-200 text-xs min-w-[580px]">
-            <input type="text" placeholder="例：頂番段123地號" class="px-2 py-1 border border-stone-300 rounded-lg focus:outline-none focus:border-[#C59B63]">
-            <input type="number" step="0.01" placeholder="面積(㎡)" oninput="window.calcFeedbackTotal()" class="fb-area px-2 py-1 border border-stone-300 rounded-lg font-mono focus:outline-none focus:border-[#C59B63]">
-            <input type="number" step="0.01" placeholder="公告現值" oninput="window.calcFeedbackTotal()" class="fb-price px-2 py-1 border border-stone-300 rounded-lg font-mono focus:outline-none focus:border-[#C59B63]">
-            <select onchange="window.calcFeedbackTotal()" class="fb-zone px-2 py-1 border border-stone-300 rounded-lg bg-white font-medium focus:outline-none focus:border-[#C59B63]">
+        <div class="feedback-row grid grid-cols-2 sm:grid-cols-[1.5fr_1fr_1fr_1.2fr_1.2fr_32px] gap-2 items-center bg-white p-2 rounded-lg border border-stone-200 text-xs">
+            <input type="text" placeholder="例：頂番段123地號" class="w-full min-w-0 box-border px-2 py-1 border border-stone-300 rounded-lg focus:outline-none focus:border-[#C59B63]">
+            <input type="number" step="0.01" placeholder="面積(㎡)" oninput="window.calcFeedbackTotal()" class="w-full min-w-0 box-border fb-area px-2 py-1 border border-stone-300 rounded-lg font-mono focus:outline-none focus:border-[#C59B63]">
+            <input type="number" step="0.01" placeholder="公告現值" oninput="window.calcFeedbackTotal()" class="w-full min-w-0 box-border fb-price px-2 py-1 border border-stone-300 rounded-lg font-mono focus:outline-none focus:border-[#C59B63]">
+            <select onchange="window.calcFeedbackTotal()" class="w-full min-w-0 box-border fb-zone px-2 py-1 border border-stone-300 rounded-lg bg-white font-medium focus:outline-none focus:border-[#C59B63]">
                 <option value="都內">都內 (×0.1)</option>
                 <option value="非都">非都 (×0.5)</option>
             </select>
-            <span class="fb-result font-bold text-emerald-700 text-xs font-mono text-center">NT$ 0</span>
+            <span class="fb-result font-bold text-emerald-700 text-xs font-mono text-center whitespace-nowrap">NT$ 0</span>
             <button type="button" onclick="this.closest('.feedback-row').remove(); window.calcFeedbackTotal();" class="text-stone-400 hover:text-rose-600 cursor-pointer flex justify-center p-1 transition rounded-lg hover:bg-rose-50 bg-transparent border-0" title="刪除">
                 <i class="fa-solid fa-trash-can"></i>
             </button>
