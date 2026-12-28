@@ -579,9 +579,21 @@ function snapshotCaseContainers() {
     });
     return out;
 }
+let __initialContainers = null;
+function captureInitialContainers() {
+    if (__initialContainers) return;
+    __initialContainers = {};
+    CASE_CONTAINER_IDS.forEach(id => { const c = document.getElementById(id); if (c) __initialContainers[id] = c.innerHTML; });
+}
 function restoreCaseContainers(snap) {
-    if (!snap) return;
-    CASE_CONTAINER_IDS.forEach(id => { const c = document.getElementById(id); if (c && snap[id]) c.innerHTML = snap[id]; });
+    captureInitialContainers();
+    CASE_CONTAINER_IDS.forEach(id => {
+        const c = document.getElementById(id); if (!c) return;
+        c.innerHTML = (snap && snap[id]) ? snap[id] : (__initialContainers[id] || '');
+        c.querySelectorAll('input,textarea').forEach(el => { if (el.type === 'checkbox' || el.type === 'radio') el.checked = el.hasAttribute('checked'); else if (!snap) el.value = el.getAttribute('value') || ''; });
+    });
+    if (typeof calculateLandTotals === 'function') calculateLandTotals();
+    if (typeof calculateBuildingTotals === 'function') calculateBuildingTotals();
 }
 
 function openAddCaseModal(caseId = null) {
@@ -628,6 +640,7 @@ function openAddCaseModal(caseId = null) {
         setVal('edit-case-hq-eval', '');
         setVal('edit-case-source', '開發');
         restoreCaseFields(null);
+        restoreCaseContainers(null);
         currentProgressLog = [];
         setElText('edit-case-time-display', new Date().toLocaleString());
     }
