@@ -475,8 +475,24 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label class="block text-[11px] font-bold text-stone-600 mb-1">產業類別</label>
-                                <input type="text" id="edit-case-industry" placeholder="例：金屬加工業 / 塑膠製品業" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">服務項目</label>
+                                <select id="edit-case-service-type" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                    <option value="容許">容許</option>
+                                    <option value="補照">補照</option>
+                                    <option value="地政士">地政士</option>
+                                    <option value="太陽能">太陽能</option>
+                                    <option value="改善計畫">改善計畫</option>
+                                    <option value="ESG轉型">ESG轉型</option>
+                                    <option value="債務糾紛">債務糾紛</option>
+                                    <option value="毗鄰變更">毗鄰變更</option>
+                                    <option value="都外土地變更">都外土地變更</option>
+                                    <option value="都內土地變更">都內土地變更</option>
+                                    <option value="特定工廠登記/變更">特定工廠登記/變更</option>
+                                    <option value="一般工廠登記/變更">一般工廠登記/變更</option>
+                                    <option value="不動產買賣">不動產買賣</option>
+                                    <option value="不動產租賃">不動產租賃</option>
+                                    <option value="其他">其他</option>
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">服務細項</label>
@@ -486,16 +502,8 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label class="block text-[11px] font-bold text-stone-600 mb-1">服務項目</label>
-                                <select id="edit-case-service-type" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                    <option value="容許">容許</option>
-                                    <option value="納管">納管</option>
-                                    <option value="改善計畫">改善計畫</option>
-                                    <option value="特定工廠登記">特定工廠登記</option>
-                                    <option value="土地變更編定">土地變更編定</option>
-                                    <option value="綠能/ESG">綠能/ESG</option>
-                                    <option value="其他">其他</option>
-                                </select>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">產業類別</label>
+                                <input type="text" id="edit-case-industry" placeholder="例：金屬加工業 / 塑膠製品業" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">工作進度</label>
@@ -517,9 +525,10 @@
                                 <select id="edit-case-type" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                     <option value="特登工廠">特登工廠</option>
                                     <option value="一般工廠">一般工廠</option>
-                                    <option value="未登工廠">未登工廠</option>
-                                    <option value="不動產">不動產</option>
-                                    <option value="綠能/驗證">綠能/驗證</option>
+                                    <option value="違章工廠">違章工廠</option>
+                                    <option value="土地">土地</option>
+                                    <option value="房屋">房屋</option>
+                                    <option value="其他">其他</option>
                                 </select>
                             </div>
                             <div>
@@ -572,12 +581,6 @@
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">總部評估</label>
                                 <textarea id="edit-case-hq-eval" rows="4" placeholder="此案件可承接，目前估價100萬，其他注意事項" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
                             </div>
-                        </div>
-
-                        <!-- 案件即時資訊（完整展開，不設內部滾輪） -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-stone-600 mb-1">案件即時資訊</label>
-                            <textarea id="edit-case-note" rows="4" placeholder="9/5已會同技師現勘" class="auto-expand-field w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></textarea>
                         </div>
 
                         <!-- 應備文件清單 -->
