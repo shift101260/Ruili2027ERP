@@ -470,6 +470,38 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">工作進度</label>
+                                <select id="edit-case-progress-status" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                    <option value="潛在">潛在</option>
+                                    <option value="評估中">評估中</option>
+                                    <option value="準備簽約">準備簽約</option>
+                                    <option value="案件簽約">案件簽約</option>
+                                    <option value="結案">結案</option>
+                                    <option value="失敗">失敗</option>
+                                    <option value="廢件">廢件</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-stone-600 mb-1">案件來源</label>
+                                <select id="edit-case-source" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                    <option value="開發">開發</option>
+                                    <option value="GPT">GPT</option>
+                                    <option value="BNI">BNI</option>
+                                    <option value="獅子會">獅子會</option>
+                                    <option value="老客戶">老客戶</option>
+                                    <option value="來電客">來電客</option>
+                                    <option value="網站/臉書">網站/臉書</option>
+                                    <option value="股東案件">股東案件</option>
+                                    <option value="同業引薦">同業引薦</option>
+                                    <option value="異業引薦">異業引薦</option>
+                                    <option value="製造業引薦">製造業引薦</option>
+                                    <option value="其他">其他</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">客戶名稱</label>
                                 <input type="text" id="edit-case-client" placeholder="例：陳宥騰 / 經理" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
@@ -512,21 +544,6 @@
                                 <input type="text" id="edit-case-industry" placeholder="例：金屬加工業 / 塑膠製品業" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-stone-600 mb-1">工作進度</label>
-                                <select id="edit-case-progress-status" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                    <option value="潛在">潛在</option>
-                                    <option value="評估中">評估中</option>
-                                    <option value="準備簽約">準備簽約</option>
-                                    <option value="案件簽約">案件簽約</option>
-                                    <option value="結案">結案</option>
-                                    <option value="失敗">失敗</option>
-                                    <option value="廢件">廢件</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            <div>
                                 <label class="block text-[11px] font-bold text-stone-600 mb-1">案件型態</label>
                                 <select id="edit-case-type" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                     <option value="特登工廠">特登工廠</option>
@@ -537,23 +554,11 @@
                                     <option value="其他">其他</option>
                                 </select>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-stone-600 mb-1">案件來源</label>
-                                <select id="edit-case-source" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                    <option value="開發">開發</option>
-                                    <option value="GPT">GPT</option>
-                                    <option value="BNI">BNI</option>
-                                    <option value="獅子會">獅子會</option>
-                                    <option value="老客戶">老客戶</option>
-                                    <option value="來電客">來電客</option>
-                                    <option value="網站/臉書">網站/臉書</option>
-                                    <option value="股東案件">股東案件</option>
-                                    <option value="同業引薦">同業引薦</option>
-                                    <option value="異業引薦">異業引薦</option>
-                                    <option value="製造業引薦">製造業引薦</option>
-                                    <option value="其他">其他</option>
-                                </select>
-                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+@@T@@
+@@S@@
                         </div>
 
                         <div>
