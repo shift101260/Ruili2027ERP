@@ -400,18 +400,19 @@ function renderExpensesModule() {
                         <i class="fa-solid fa-receipt"></i>
                     </div>
                     <div>
-                        <h2 class="text-[15px] font-bold text-[#2C2A29] m-0">自填支出管理</h2>
+                        <h2 class="text-[15px] font-bold text-[#2C2A29] m-0 whitespace-nowrap">自填支出管理</h2>
+                    </div>
+                    <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer shrink-0">
+                        ${years.map(y => `<option value="${y}" ${Number(currentExpenseYear) === y ? 'selected' : ''}>${y} 年度</option>`).join('')}
+                    </select>
+                    <div>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                <div class="flex flex-wrap items-center gap-2">
                     ${window.ruiliRole !== 'renwu_staff' ? `<div class="flex rounded-xl border border-[#E5E2DC] overflow-hidden shrink-0">
                         <button type="button" onclick="switchExpenseBranch('HQ')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer whitespace-nowrap ${viewExpenseBranch() === 'HQ' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">總公司</button>
                         <button type="button" onclick="switchExpenseBranch('RENWU')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer whitespace-nowrap ${viewExpenseBranch() === 'RENWU' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">仁武</button>
                     </div>` : ''}
-                    <label for="expense-year-select" class="text-xs font-bold text-stone-500 whitespace-nowrap">年度檔案</label>
-                    <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer">
-                        ${years.map(y => `<option value="${y}" ${Number(currentExpenseYear) === y ? 'selected' : ''}>${y} 年度</option>`).join('')}
-                    </select>
                     <button type="button" onclick="addExpenseYear()" class="px-3 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] text-[#2C2A29] rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
                         <i class="fa-solid fa-plus text-[#C59B63] mr-1"></i>新增年度
                     </button>
