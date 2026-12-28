@@ -609,10 +609,10 @@
                             <span>三、服務項目試算</span>
                         </div>
                         <div class="flex flex-wrap gap-2.5">
-                            <button type="button" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                            <button type="button" onclick="openLandChangeModal()" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
                                 <i class="fa-solid fa-earth-asia text-sky-600"></i>土地變更評估
                             </button>
-                            <button type="button" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
+                            <button type="button" onclick="openSolarModal()" class="px-3.5 py-2 bg-[#FAFAF8] hover:bg-[#FAF3E6] border border-[#E5E2DC] hover:border-[#C59B63] rounded-xl text-xs font-bold text-stone-700 transition cursor-pointer flex items-center gap-2">
                                 <i class="fa-solid fa-solar-panel text-amber-500"></i>太陽能試算
                             </button>
                         </div>
@@ -1009,6 +1009,74 @@
         </div>
     </div>
 
+
+    <!-- 土地變更評估 Modal -->
+    <div id="land-change-modal" class="hidden fixed inset-0 z-[95] items-center justify-center p-3 bg-black/60" style="display:none">
+        <div class="bg-[#FAFAF8] rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold m-0">土地變更評估與回饋金試算</h3>
+            <button type="button" onclick="closeLandChangeModal()" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div>
+            <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                <div class="text-xs font-bold">工廠面積換算</div>
+                <div class="p-3 grid grid-cols-2 gap-3">
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">面積（㎡）</label><input type="number" step="any" oninput="window.calcFactoryArea(this)" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">坪數</label><input type="text" readonly class="factory-ping w-full box-border px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"></div>
+                </div>
+            </div>
+            <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between"><div class="text-xs font-bold">回饋金試算（都內×0.1、非都×0.5）</div>
+                <button type="button" onclick="window.addFeedbackRow()" class="px-3 py-1.5 bg-[#C59B63] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增一筆</button></div>
+                <div class="overflow-x-auto"><div id="feedback-rows-container" class="space-y-2"></div></div>
+                <div class="flex justify-between text-xs font-bold pt-2 border-t border-stone-100"><span>回饋金合計</span><span id="feedback-grand-total" class="font-mono text-emerald-700">NT$ 0</span></div>
+            </div>
+            <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                <div class="text-xs font-bold">都內土地代金（面積×0.3×公告現值×0.5）</div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">面積（㎡）</label><input type="number" step="any" id="urban-alt-area" oninput="window.calcUrbanAltTotal()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">公告現值</label><input type="number" step="any" id="urban-alt-price" oninput="window.calcUrbanAltTotal()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">代金</label><input type="text" readonly id="urban-alt-result" class="w-full box-border px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-mono font-bold"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 太陽能試算 Modal -->
+    <div id="solar-modal" class="hidden fixed inset-0 z-[95] items-center justify-center p-3 bg-black/60" style="display:none">
+        <div class="bg-[#FAFAF8] rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold m-0">太陽能試算</h3>
+            <button type="button" onclick="closeSolarModal()" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div>
+            <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                <div class="text-xs font-bold">估算（初次拜訪粗估）</div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">屋頂坪數</label><input type="number" step="any" id="solar-roof-ping" value="" placeholder="例：300" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">台電躉購價（元/度）</label><input type="number" step="any" id="solar-taipower-price" value="4.5" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金坪數</label><input type="number" step="any" id="solar-est-rent-ping" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金單價（元/坪/月）</label><input type="number" step="any" id="solar-est-rent-unit-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">綠電價格（元/度）</label><input type="number" step="any" id="solar-est-green-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                </div>
+                <div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每日發電</span><strong id="res-solar-daily-gen" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每月發電</span><strong id="res-solar-monthly-gen" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每年發電</span><strong id="res-solar-annual-gen" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每月收益</span><strong id="res-solar-monthly-rev" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每年躉購收益</span><strong id="res-solar-annual-rev" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">加成收益（6%）</span><strong id="res-solar-est-b" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">租金收益/年</span><strong id="res-solar-est-c" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">綠電收益/年</span><strong id="res-solar-est-d" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每年總收益</span><strong id="res-solar-est-total" class="font-mono">-</strong></div></div>
+            </div>
+            <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                <div class="text-xs font-bold">精算（現勘後）</div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">板子片數</label><input type="number" step="any" id="solar-panel-count" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">單片瓦數（W）</label><input type="number" step="any" id="solar-panel-watt" value="590" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金坪數</label><input type="number" step="any" id="solar-rent-ping" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">租金單價（元/坪/月）</label><input type="number" step="any" id="solar-rent-unit-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">綠電價格（元/度）</label><input type="number" step="any" id="solar-green-price" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                    <div><label class="block text-[11px] font-bold text-stone-600 mb-1">建置總成本</label><input type="number" step="any" id="solar-total-cost" value="" placeholder="" oninput="window.calculateSolarAll()" class="w-full box-border px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]"></div>
+                </div>
+                <div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每年躉購收益</span><strong id="res-solar-calc-a" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">加成收益（6%）</span><strong id="res-solar-calc-b" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">租金收益/年</span><strong id="res-solar-calc-c" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">綠電收益/年</span><strong id="res-solar-calc-d" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">每年總收益</span><strong id="res-solar-total-rev" class="font-mono">-</strong></div><div class="flex justify-between py-1.5 border-b border-stone-100 text-xs"><span class="text-stone-600">投資回收年限</span><strong id="res-solar-payback-years" class="font-mono">-</strong></div></div>
+            </div>
+        </div>
+    </div>
+    <div id="solar-ref-modal" class="hidden fixed inset-0 z-[96] items-center justify-center p-3 bg-black/60" style="display:none">
+        <div class="bg-white rounded-2xl w-full max-w-lg p-5 space-y-3">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold m-0">製造業每日用電參考</h3>
+            <button type="button" onclick="toggleSolarRefModal(false)" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div>
+            <p class="text-xs text-stone-600 m-0">參考表內容待補，可先用估算區粗估。</p>
+        </div>
+    </div>
+
     <!-- 載入 Supabase SDK 與設定檔 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
@@ -1020,6 +1088,8 @@
     <script src="js/modules/land-basic.js"></script>
     <script src="js/modules/registered-building.js"></script>
     <script src="js/modules/unregistered-building.js"></script>
+    <script src="js/modules/land-change-calc.js"></script>
+    <script src="js/modules/solar-calc.js"></script>
     <script>
         const MODULE_TITLES = {
             'war-room': '戰情室總覽',
