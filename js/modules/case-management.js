@@ -397,7 +397,7 @@ function renderAllSections() {
                         </td>
                         <td class="py-2.5 font-mono whitespace-nowrap">NT$ ${Number(c.quotePrice || 0).toLocaleString()}</td>
                         <td class="py-2.5 font-mono text-rose-600 font-semibold whitespace-nowrap">NT$ ${Number(c.contractPrice || 0).toLocaleString()}</td>
-                        <td class="py-2.5 text-stone-600 break-words whitespace-normal max-w-md">${escapeHtml(c.note || '-')}</td>
+                        <td class="py-2.5 text-stone-600 break-words whitespace-normal max-w-md">${(() => { const log = c.data?.progressLog || []; const last = log[log.length-1]; const letters = log.filter(r=>['發文','補正通知','退件'].includes(r.type)).length; return last ? escapeHtml((last.date||'') + ' ' + (last.text||'')) + (last.owner ? '｜目前：' + escapeHtml(last.owner) : '') + (letters ? ` <span class="text-stone-400">（寄件${letters}次）</span>` : '') : escapeHtml(c.note || '-'); })()}</td>
                     </tr>
                 `;
             }).join('');
@@ -502,6 +502,37 @@ function filterCases(keywordInput) {
 // ==========================================
 // 3. 案件建檔 / 編輯彈窗 (整合 case-edit.js，保留既有 data 欄位)
 // ==========================================
+
+let currentProgressLog = [];
+function renderProgressLog() {
+    const box = document.getElementById('progress-log-list');
+    if (!box) return;
+    if (!currentProgressLog.length) { box.innerHTML = '<div class="text-[11px] text-stone-400">尚無進度紀錄</div>'; return; }
+    box.innerHTML = [...currentProgressLog].reverse().map((r, ri) => {
+        const i = currentProgressLog.length - 1 - ri;
+        return `<div class="flex items-start gap-2 text-xs bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl px-3 py-2">
+            <span class="font-mono text-stone-500 whitespace-nowrap">${escapeHtml(r.date || '')}</span>
+            <span class="bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap">${escapeHtml(r.type || '')}</span>
+            <span class="flex-1 text-stone-700">${escapeHtml(r.text || '')}${r.owner ? ` <span class="text-stone-400">｜目前：${escapeHtml(r.owner)}</span>` : ''}${r.by ? ` <span class="text-stone-400">（${escapeHtml(r.by)}）</span>` : ''}</span>
+            <button type="button" onclick="removeProgressLog(${i})" class="text-stone-300 hover:text-rose-500 bg-transparent border-0 cursor-pointer">×</button>
+        </div>`;
+    }).join('');
+}
+window.addProgressLog = function() {
+    const text = document.getElementById('progress-text')?.value.trim();
+    if (!text) { alert('請輸入進度說明'); return; }
+    currentProgressLog.push({
+        date: document.getElementById('progress-date')?.value || new Date().toISOString().slice(0,10),
+        type: document.getElementById('progress-type')?.value || '其他',
+        owner: document.getElementById('progress-owner')?.value.trim() || '',
+        text,
+        by: window.ruiliUser?.email || ''
+    });
+    document.getElementById('progress-text').value = '';
+    renderProgressLog();
+};
+window.removeProgressLog = function(i) { currentProgressLog.splice(i,1); renderProgressLog(); };
+
 function openAddCaseModal(caseId = null) {
     const modal = document.getElementById('editCaseModal');
     if (!modal) {
@@ -526,6 +557,7 @@ function openAddCaseModal(caseId = null) {
             setVal('edit-case-land-no', targetCase.data?.landNo || '');
             setVal('edit-case-description', targetCase.data?.description || '');
             setVal('edit-case-hq-eval', targetCase.data?.hqEval || '');
+            currentProgressLog = Array.isArray(targetCase.data?.progressLog) ? JSON.parse(JSON.stringify(targetCase.data.progressLog)) : [];
         }
     } else {
         setVal('edit-case-id', '');
@@ -540,9 +572,12 @@ function openAddCaseModal(caseId = null) {
         setVal('edit-case-land-no', '');
         setVal('edit-case-description', '');
         setVal('edit-case-hq-eval', '');
+        currentProgressLog = [];
         setElText('edit-case-time-display', new Date().toLocaleString());
     }
 
+    const pd = document.getElementById('progress-date'); if (pd) pd.value = new Date().toISOString().slice(0,10);
+    renderProgressLog();
     openModalSafe('editCaseModal');
     if (typeof calculateQuoteTotals === 'function') calculateQuoteTotals();
 }
@@ -593,7 +628,9 @@ async function saveNewCase() {
             address,
             landNo,
             description,
-            hqEval
+            hqEval,
+            progressLog: currentProgressLog,
+            currentOwner: currentProgressLog.length ? (currentProgressLog[currentProgressLog.length-1].owner || '') : (existing?.data?.currentOwner || '')
         }
     };
 
