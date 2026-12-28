@@ -15,7 +15,17 @@ const EXPENSE_CATEGORIES = [
 ];
 
 const EXPENSE_MEMBERS_ALL = ['楊裕憲', '陳宥騰', '鄭家承', '樊靖畇', '楊淯淳'];
-function expenseMembers() { return window.ruiliRole === 'renwu_staff' ? ['鄭家承', '樊靖畇'] : EXPENSE_MEMBERS_ALL; }
+let expenseViewBranch = null;
+function myExpenseBranch() { return window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ'; }
+function viewExpenseBranch() { return window.ruiliRole === 'renwu_staff' ? 'RENWU' : (expenseViewBranch || 'HQ'); }
+function expenseMembers() { return viewExpenseBranch() === 'RENWU' ? ['鄭家承', '樊靖畇'] : EXPENSE_MEMBERS_ALL; }
+function expenseStorageKey(year) { return 'ruili_expenses_' + year + (viewExpenseBranch() === 'RENWU' && window.ruiliRole !== 'renwu_staff' ? '_RENWU' : ''); }
+window.switchExpenseBranch = function(br) {
+    expenseViewBranch = br;
+    __expSyncedOnce = false;
+    if (!expenseMembers().includes(currentExpenseMember)) currentExpenseMember = expenseMembers()[0];
+    renderExpensesModule();
+};
 const EXPENSE_MEMBERS = EXPENSE_MEMBERS_ALL;
 
 const EXPENSE_YEARS_KEY = 'ruili_expenses_years_list';
@@ -67,7 +77,7 @@ function escapeHtml(str) {
 
 // 讀取該年度資料
 function getExpenseData(year) {
-    const storageKey = `ruili_expenses_${year}`;
+    const storageKey = expenseStorageKey(year);
     const rawData = localStorage.getItem(storageKey);
     if (!rawData) {
         const defaultData = {};
@@ -84,13 +94,13 @@ function getExpenseData(year) {
 
 // 儲存該年度資料
 function saveExpenseData(year, data) {
-    localStorage.setItem(`ruili_expenses_${year}`, JSON.stringify(data));
+    localStorage.setItem(expenseStorageKey(year), JSON.stringify(data));
     expenseCloudUpsert(year, data);
 }
 // ===== 雲端同步（Supabase expenses 表，每年一筆）=====
 async function expenseCloudUpsert(year, data) {
     const sb = window.supabaseClient; if (!sb) return;
-    const br = window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ';
+    const br = viewExpenseBranch();
     const record = { id: 'expenses-' + year + '-' + br, year: Number(year), branch: br, data: data };
     const tries = [
         { id: record.id, branch: record.branch, data: record, updated_at: new Date().toISOString() },
@@ -108,7 +118,7 @@ async function expenseCloudSync() {
     try {
         const { data, error } = await sb.from('expenses').select('*');
         if (error || !data) return;
-        const myBr = window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ';
+        const myBr = viewExpenseBranch();
         const cloud = data.map(r => { const rec = r.data || r.payload || r.record || r; if (rec && !rec.branch) rec.branch = r.branch || 'HQ'; return rec; }).filter(r => r && r.year && r.branch === myBr);
         const cloudYears = new Set(cloud.map(r => Number(r.year)));
         // 本機有、雲端沒有的年度補傳
@@ -121,8 +131,8 @@ async function expenseCloudSync() {
         for (const r of cloud) {
             const y = Number(r.year);
             if (!years.has(y)) { years.add(y); changed = true; }
-            const localRaw = localStorage.getItem('ruili_expenses_' + y);
-            if (JSON.stringify(r.data) !== localRaw) { localStorage.setItem('ruili_expenses_' + y, JSON.stringify(r.data)); changed = true; }
+            const localRaw = localStorage.getItem(expenseStorageKey(y));
+            if (JSON.stringify(r.data) !== localRaw) { localStorage.setItem(expenseStorageKey(y), JSON.stringify(r.data)); changed = true; }
         }
         if (changed) { saveExpenseYears([...years]); renderExpensesModule(); }
     } catch(e) {}
@@ -395,6 +405,10 @@ function renderExpensesModule() {
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                    ${window.ruiliRole !== 'renwu_staff' ? `<div class="flex rounded-xl border border-[#E5E2DC] overflow-hidden">
+                        <button type="button" onclick="switchExpenseBranch('HQ')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer ${viewExpenseBranch() === 'HQ' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">總公司</button>
+                        <button type="button" onclick="switchExpenseBranch('RENWU')" class="px-3 py-2 text-xs font-bold border-0 cursor-pointer ${viewExpenseBranch() === 'RENWU' ? 'bg-[#C59B63] text-white' : 'bg-[#FAFAF8] text-stone-600'}">仁武</button>
+                    </div>` : ''}
                     <label for="expense-year-select" class="text-xs font-bold text-stone-500 whitespace-nowrap">年度檔案</label>
                     <select id="expense-year-select" onchange="switchExpenseYear(this.value)" class="px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E2DC] rounded-xl text-xs font-mono font-bold text-[#2C2A29] focus:outline-none focus:border-[#C59B63] cursor-pointer">
                         ${years.map(y => `<option value="${y}" ${Number(currentExpenseYear) === y ? 'selected' : ''}>${y} 年度</option>`).join('')}
