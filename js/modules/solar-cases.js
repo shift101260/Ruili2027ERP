@@ -77,6 +77,7 @@
             <div class="space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 border-b border-[#E5E2DC]">
                     <div class="flex items-center gap-2 shrink-0">
+                        <i class="fa-solid ${cat === 'factory' ? 'fa-industry' : 'fa-solar-panel'} text-[#C59B63] text-base"></i>
                         <h2 class="text-base font-bold text-[#2C2A29] m-0 whitespace-nowrap">${CATS[cat]}</h2>
                         <span class="px-2 py-0.5 bg-[#F5F4F0] text-stone-600 rounded-full text-[11px] font-bold whitespace-nowrap">${list.length} 筆</span>
                     </div>
