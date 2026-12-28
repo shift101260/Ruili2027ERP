@@ -83,7 +83,46 @@ function getExpenseData(year) {
 // 儲存該年度資料
 function saveExpenseData(year, data) {
     localStorage.setItem(`ruili_expenses_${year}`, JSON.stringify(data));
+    expenseCloudUpsert(year, data);
 }
+// ===== 雲端同步（Supabase expenses 表，每年一筆）=====
+async function expenseCloudUpsert(year, data) {
+    const sb = window.supabaseClient; if (!sb) return;
+    const record = { id: 'expenses-' + year, year: Number(year), data: data };
+    const tries = [
+        { id: record.id, data: record, updated_at: new Date().toISOString() },
+        { id: record.id, data: record },
+        { id: record.id, payload: record },
+        { id: record.id, record: record }
+    ];
+    for (const row of tries) { const { error } = await sb.from('expenses').upsert(row); if (!error) return; }
+}
+let __expSyncedOnce = false;
+async function expenseCloudSync() {
+    const sb = window.supabaseClient; if (!sb || __expSyncedOnce) return;
+    __expSyncedOnce = true;
+    try {
+        const { data, error } = await sb.from('expenses').select('*');
+        if (error || !data) return;
+        const cloud = data.map(r => r.data || r.payload || r.record || r).filter(r => r && r.year);
+        const cloudYears = new Set(cloud.map(r => Number(r.year)));
+        // 本機有、雲端沒有的年度補傳
+        for (const y of getExpenseYears()) {
+            if (!cloudYears.has(Number(y))) await expenseCloudUpsert(y, getExpenseData(y));
+        }
+        // 雲端資料寫回本機
+        let changed = false;
+        const years = new Set(getExpenseYears());
+        for (const r of cloud) {
+            const y = Number(r.year);
+            if (!years.has(y)) { years.add(y); changed = true; }
+            const localRaw = localStorage.getItem('ruili_expenses_' + y);
+            if (JSON.stringify(r.data) !== localRaw) { localStorage.setItem('ruili_expenses_' + y, JSON.stringify(r.data)); changed = true; }
+        }
+        if (changed) { saveExpenseYears([...years]); renderExpensesModule(); }
+    } catch(e) {}
+}
+
 
 // 新增年度（例如 2028）
 function addExpenseYear() {
@@ -123,6 +162,7 @@ function deleteExpenseYear() {
     const updatedYears = years.filter(y => y !== targetYear);
     saveExpenseYears(updatedYears);
     localStorage.removeItem(`ruili_expenses_${targetYear}`);
+    if (window.supabaseClient) window.supabaseClient.from('expenses').delete().eq('id', 'expenses-' + targetYear);
 
     currentExpenseYear = updatedYears[0];
     renderExpensesModule();
@@ -285,6 +325,7 @@ function exportExpensesPdf() {
 
 // 主渲染函式
 function renderExpensesModule() {
+    expenseCloudSync();
     const container = document.getElementById('view-content');
     if (!container) return;
 
