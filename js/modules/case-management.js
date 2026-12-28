@@ -501,7 +501,7 @@ async function batchDeleteCases() {
         try {
             for (const id of selectedIds) {
                 const c = allCasesStore.find(x => x.id === id);
-                if (c) { c.data = { ...(c.data || {}), deleted: true, deletedAt: new Date().toISOString() }; await upsertCaseToSupabase(c); }
+                if (c) { c.data = { ...(c.data || {}), deleted: true, deletedAt: new Date().toISOString() }; await upsertCaseToSupabase(c); writeAuditLog('刪除案件', c); }
             }
             renderAllSections();
         } finally {
@@ -658,6 +658,7 @@ async function saveNewCase() {
     isBatchBusy = true;
     try {
         await upsertCaseToSupabase(caseData);
+        writeAuditLog(existing ? '修改案件' : '新增案件', caseData);
         renderAllSections();
         closeModal('editCaseModal');
     } finally {
@@ -1130,6 +1131,7 @@ async function restoreCase(id) {
     c.data = { ...(c.data || {}), deleted: false };
     delete c.data.deletedAt;
     await upsertCaseToSupabase(c);
+    writeAuditLog('恢復案件', c);
     renderAllSections();
     openDeletedCases();
 }
