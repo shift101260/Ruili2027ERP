@@ -301,8 +301,6 @@ async function renderCaseManagementView(targetStatus = 'ALL', titleText = '全�
                     </button>
                     <button type="button" onclick="openDeletedCases()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-trash-arrow-up text-stone-500"></i>恢復誤刪</button>
-                    <button type="button" onclick="importOldCases()" class="px-3 py-2 bg-white hover:bg-stone-50 border border-[#E5E2DC] rounded-xl text-xs font-bold text-stone-700 whitespace-nowrap cursor-pointer"><i class="fa-solid fa-file-import text-stone-500"></i>匯入舊案件
-                    </button>
                     <button type="button" id="btn-sync-cases" onclick="refreshCasesFromCloud()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium border border-stone-300 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-rotate text-stone-500"></i>同步
                     </button>
