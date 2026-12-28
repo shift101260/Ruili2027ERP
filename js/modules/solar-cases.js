@@ -21,6 +21,7 @@
     async function cloudUpsert(rec) {
         const sb = window.supabaseClient; if (!sb) return;
         const attempts = [
+            { id: rec.id, branch: rec.branch, name: rec.name || '', data: rec, updated_at: new Date().toISOString() },
             { id: rec.id, branch: rec.branch, data: rec, updated_at: new Date().toISOString() },
             { id: rec.id, branch: rec.branch, data: rec },
             { id: rec.id, data: rec },

@@ -183,7 +183,11 @@
     let __cloudSyncing = false; let __cloudSyncedOnce = false;
     async function cloudUpsert(table, record) {
         const sb = window.supabaseClient; if (!sb) return false;
+        const nm = record.caseName || record.name || record.title || '';
         const tries = [
+            { id: record.id, branch: record.branch || 'HQ', name: nm, title: nm, data: record, updated_at: new Date().toISOString() },
+            { id: record.id, branch: record.branch || 'HQ', name: nm, data: record, updated_at: new Date().toISOString() },
+            { id: record.id, branch: record.branch || 'HQ', title: nm, data: record, updated_at: new Date().toISOString() },
             { id: record.id, branch: record.branch || 'HQ', data: record, updated_at: new Date().toISOString() },
             { id: record.id, branch: record.branch || 'HQ', data: record },
             { id: record.id, data: record },
