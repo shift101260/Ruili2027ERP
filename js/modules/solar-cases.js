@@ -72,6 +72,7 @@
                 <div class="flex gap-2 pt-2">
                     <button onclick="openSolarCaseModal('${r.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 rounded-lg text-xs font-bold text-stone-700 border-0 cursor-pointer">編輯</button>
                     <button onclick="deleteSolarCase('${r.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-rose-100 rounded-lg text-xs font-bold text-rose-600 border-0 cursor-pointer">刪除</button>
+                    <button onclick="exportSolarPdf('${r.id}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 rounded-lg text-xs font-bold text-stone-700 border-0 cursor-pointer"><i class="fa-solid fa-file-pdf mr-1"></i>列印 / 匯出PDF</button>
                 </div>
             </div>`).join('');
         view.innerHTML = `
@@ -163,6 +164,25 @@
         await cloudUpsert(rec);
         closeSolarCaseModal();
         renderSolarCasesView(currentCat);
+    };
+    window.exportSolarPdf = function (id) {
+        const list = cache[currentCat] || loadLocal(currentCat);
+        const r = list.find(x => x.id === id); if (!r) return;
+        const rows = FIELDS[currentCat].map(([label]) => {
+            const v = (r.fields || {})[label]; if (!v) return '';
+            return `<tr><td style="border:1px solid #ddd;padding:6px 10px;font-weight:bold;width:38%;background:#FAF8F5;">${esc(label)}</td><td style="border:1px solid #ddd;padding:6px 10px;">${esc(v)}</td></tr>`;
+        }).join('');
+        const photosHtml = (r.photos || []).map(p => `<img src="${p}" style="width:48%;margin:1%;border-radius:8px;">`).join('');
+        const area = document.createElement('div');
+        area.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;padding:32px;font-family:sans-serif;color:#2C2A29;';
+        area.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #C59B63;padding-bottom:10px;margin-bottom:16px;">
+            <div style="font-size:20px;font-weight:800;">${CATS[currentCat]}評估申請表</div>
+            <div style="font-size:13px;letter-spacing:2px;">睿立集團</div></div>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">${rows}</table>
+            ${photosHtml ? `<div style="margin-top:16px;font-weight:bold;">照片</div><div>${photosHtml}</div>` : ''}`;
+        document.body.appendChild(area);
+        const name = (r.fields && (r.fields['公司名稱'] || r.fields['屋主姓名'])) || r.name || r.id;
+        Promise.resolve(window.ruiliExportPdf(area, CATS[currentCat] + '-' + name + '.pdf')).finally(() => area.remove());
     };
     window.deleteSolarCase = async function (id) {
         if (!confirm('確定刪除這筆？')) return;

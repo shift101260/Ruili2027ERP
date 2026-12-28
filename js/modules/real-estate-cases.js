@@ -320,7 +320,7 @@
                     </form>
 
                     <div class="px-5 py-3 border-t border-[#E5E2DC] bg-white flex items-center justify-end gap-2 shrink-0">
-                        <button type="button" onclick="window.closeRealEstateModal()" class="px-4 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 rounded-xl text-xs font-bold cursor-pointer">取消</button>
+                        <button type="button" onclick="window.closeRealEstateModal()" class="px-5 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 rounded-xl text-xs font-bold cursor-pointer">取消</button>
                         <button type="submit" form="re-case-form" class="px-5 py-2 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">
                             <i class="fa-solid fa-check mr-1"></i>儲存
                         </button>
