@@ -1078,9 +1078,12 @@
     </div>
     <div id="solar-ref-modal" class="hidden fixed inset-0 z-[96] items-center justify-center p-3 bg-black/60" style="display:none">
         <div class="bg-white rounded-2xl w-full max-w-lg p-5 space-y-3">
-            <div class="flex items-center justify-between"><h3 class="text-sm font-bold m-0">製造業每日用電參考</h3>
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold m-0">製造業每日用電度數參考對照表</h3>
             <button type="button" onclick="toggleSolarRefModal(false)" class="bg-transparent border-0 text-stone-500 cursor-pointer text-base">×</button></div>
-            <p class="text-xs text-stone-600 m-0">參考表內容待補，可先用估算區粗估。</p>
+            <div class="overflow-y-auto max-h-[65vh]"><table class="w-full border-collapse text-left text-xs">
+<thead><tr class="bg-stone-100 text-stone-700 border-b border-stone-200"><th class="p-3 font-bold">企業名稱</th><th class="p-3 font-bold">用電量</th><th class="p-3 font-bold">備註說明</th></tr></thead>
+<tbody class="divide-y divide-stone-100 text-stone-600"><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">龍盟</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">30 度/日</td><td class="p-3">設備組裝業</td></tr><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">詮盛</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">60 度/日</td><td class="p-3">銑床</td></tr><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">浩銘</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">80 度/日</td><td class="p-3">CNC*2、鑽床*1</td></tr><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">環境</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">130 度/日</td><td class="p-3">遠紅外線安防</td></tr><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">河洛</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">230 度/日</td><td class="p-3">印刷業</td></tr><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">阜大</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">230 度/日</td><td class="p-3">機電測試</td></tr><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">呈福</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">600 度/日</td><td class="p-3">工廠600坪</td></tr><tr class="hover:bg-stone-50"><td class="p-3 font-medium text-stone-800">精進</td><td class="p-3 font-bold text-amber-600 font-mono whitespace-nowrap">6萬/月</td><td class="p-3">農電木模業CNC*1</td></tr></tbody></table></div>
+<div class="flex justify-end"><button type="button" onclick="toggleSolarRefModal(false)" class="px-5 py-1.5 bg-stone-800 hover:bg-stone-900 text-white border-0 rounded-xl text-xs font-bold cursor-pointer">關閉</button></div>
         </div>
     </div>
 
