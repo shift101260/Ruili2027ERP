@@ -369,6 +369,9 @@
                 <span class="truncate" id="user-email-display">ruili1101108@gmail.com</span>
                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0 ml-2" title="系統連線中"></span>
             </div>
+                        <button onclick="exportRuiliBackup()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
+                備份匯出（全部資料）
+            </button>
             <button onclick="handleLogout()" class="w-full py-1.5 px-3 rounded-lg border border-stone-700 text-stone-300 hover:text-white hover:bg-stone-800 text-xs transition cursor-pointer bg-transparent">
                 安全登出
             </button>
@@ -1280,6 +1283,27 @@
                 document.getElementById('ruili-sidebar')?.classList.add('-translate-x-full');
                 document.getElementById('mobile-overlay')?.classList.remove('show');
             }
+        };
+
+
+        window.exportRuiliBackup = async function() {
+            const backup = { exportedAt: new Date().toISOString(), cloud: {}, local: {} };
+            const sb = window.supabaseClient;
+            for (const t of ['cases','case_evaluations','real_estate_cases','expenses','user_profiles']) {
+                try { const { data, error } = await sb.from(t).select('*'); backup.cloud[t] = error ? [] : data; }
+                catch(e) { backup.cloud[t] = []; }
+            }
+            for (const k of Object.keys(localStorage)) {
+                if (k.startsWith('sb-')) continue;
+                try { backup.local[k] = JSON.parse(localStorage.getItem(k)); } catch(e) { backup.local[k] = localStorage.getItem(k); }
+            }
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = '睿立ERP備份-' + new Date().toISOString().slice(0,10) + '.json';
+            a.click();
+            URL.revokeObjectURL(a.href);
+            alert('備份已下載，請存到電腦或雲端硬碟保管。');
         };
 
         window.handleLogout = async function() {

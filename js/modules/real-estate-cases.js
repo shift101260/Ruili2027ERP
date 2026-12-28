@@ -127,7 +127,45 @@
     }
 
     // 供左側選單 switchModule('real-estate-cases') 呼叫
+    // ===== 雲端同步（Supabase）=====
+    let __cloudSyncing = false; let __cloudSyncedOnce = false;
+    async function cloudUpsert(table, record) {
+        const sb = window.supabaseClient; if (!sb) return false;
+        const tries = [
+            { id: record.id, data: record, updated_at: new Date().toISOString() },
+            { id: record.id, data: record },
+            { id: record.id, payload: record },
+            { id: record.id, record: record }
+        ];
+        for (const row of tries) {
+            const { error } = await sb.from(table).upsert(row);
+            if (!error) return true;
+        }
+        return false;
+    }
+    async function cloudDelete(table, id) {
+        const sb = window.supabaseClient; if (!sb) return;
+        await sb.from(table).delete().eq('id', id);
+    }
+    async function cloudSync(table, loadFn, saveFn, rerenderFn) {
+        const sb = window.supabaseClient; if (!sb || __cloudSyncing || __cloudSyncedOnce) return;
+        __cloudSyncing = true; __cloudSyncedOnce = true;
+        try {
+            const { data, error } = await sb.from(table).select('*');
+            if (error || !data) return;
+            const cloud = data.map(r => r.data || r.payload || r.record || r).filter(r => r && r.id);
+            const local = loadFn();
+            const cloudIds = new Set(cloud.map(r => r.id));
+            const localOnly = local.filter(r => !cloudIds.has(r.id));
+            for (const r of localOnly) await cloudUpsert(table, r);
+            const merged = [...localOnly, ...cloud];
+            if (JSON.stringify(merged) !== JSON.stringify(local)) { saveFn(merged); rerenderFn(); }
+        } catch (e) { /* 離線時保留本機 */ }
+        __cloudSyncing = false;
+    }
+
     window.renderRealEstateCasesView = function () {
+        cloudSync('real_estate_cases', loadCases, saveCases, () => window.renderRealEstateCasesView());
         injectPrintStyle();
         const viewContent = document.getElementById('view-content');
         if (!viewContent) return;
@@ -432,7 +470,7 @@
         } else {
             list.unshift(record);
         }
-        try { saveCases(list); } catch { return alert('照片容量過大，超過瀏覽器本機儲存上限，請減少照片數量或先壓縮後再上傳。'); }
+        try { saveCases(list); cloudUpsert('real_estate_cases', record); } catch { return alert('照片容量過大，超過瀏覽器本機儲存上限，請減少照片數量或先壓縮後再上傳。'); }
         window.closeRealEstateModal();
         window.renderRealEstateCasesView();
     };
@@ -441,6 +479,7 @@
         if (!confirm('確定要刪除這筆不動產買賣紀錄嗎？')) return;
         const list = loadCases().filter(c => c.id !== id);
         saveCases(list);
+        cloudDelete('real_estate_cases', id);
         window.renderRealEstateCasesView();
     };
 
