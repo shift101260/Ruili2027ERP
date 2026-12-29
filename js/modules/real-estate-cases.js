@@ -163,7 +163,15 @@
             const cloudIds = new Set(cloud.map(r => r.id));
             const localOnly = local.filter(r => !cloudIds.has(r.id));
             for (const r of localOnly) await cloudUpsert(table, r);
-            const merged = [...localOnly, ...cloud];
+            const localMap = new Map(local.map(r => [r.id, r]));
+            const mergedCloud = cloud.map(c => {
+                const l = localMap.get(c.id);
+                if (!l) return c;
+                if ((l.updatedAt || '') > (c.updatedAt || '')) return l;
+                if (l.photos && l.photos.length && !(c.photos && c.photos.length)) return { ...c, photos: l.photos };
+                return c;
+            });
+            const merged = [...localOnly, ...mergedCloud];
             if (JSON.stringify(merged) !== JSON.stringify(local)) { saveFn(merged); rerenderFn(); }
         } catch (e) { /* 離線時保留本機 */ }
         __cloudSyncing = false;
@@ -586,7 +594,7 @@
         })).filter(x => x.floor || x.rows.length);
     }
 
-    window.openRealEstateModal = function (id) {
+    window.openRealEstateModal = async function (id) {
         const modal = document.getElementById('reCaseModal');
         const form = document.getElementById('re-case-form');
         if (!modal || !form) return;
@@ -631,6 +639,13 @@
                 if (item.buildings && item.buildings.length) item.buildings.forEach(x => window.addReBuildingGroup(x));
                 else window.addReBuildingGroup({ floor: '一樓' });
                                 currentPhotos = item.photos ? JSON.parse(JSON.stringify(item.photos)) : [];
+                if (!currentPhotos.length && window.supabaseClient) {
+                    try {
+                        const { data } = await window.supabaseClient.from('real_estate_cases').select('*').eq('id', id).single();
+                        const rec = data && (data.data || data.payload || data.record);
+                        if (rec && rec.photos && rec.photos.length) currentPhotos = rec.photos;
+                    } catch (e) {}
+                }
                 renderRealEstatePhotoPreview();
             }
         } else {
@@ -669,7 +684,7 @@
         document.getElementById('reCaseModal')?.classList.add('hidden');
     };
 
-    window.saveRealEstateCase = function (e) {
+    window.saveRealEstateCase = async function (e) {
         e.preventDefault();
         const list = loadCases();
         const id = document.getElementById('re-id').value || ('RE-' + Date.now());
@@ -702,6 +717,7 @@
             crane: document.getElementById('re-crane').value.trim(),
             eave: document.getElementById('re-eave').value.trim(),
             photos: currentPhotos,
+            updatedAt: new Date().toISOString(),
             branch: (list.find(c => c.id === id)?.branch) || (window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ')
         };
 
@@ -711,7 +727,11 @@
         } else {
             list.unshift(record);
         }
-        try { saveCases(list); } catch { try { saveCases(list.map(x => x.id === record.id ? { ...x, photos: [] } : x)); } catch {} } cloudUpsert('real_estate_cases', record);
+        let localOk = true;
+        try { saveCases(list); } catch { localOk = false; try { saveCases(list.map(x => x.id === record.id ? { ...x, photos: [] } : x)); } catch {} }
+        const cloudOk = await cloudUpsert('real_estate_cases', record);
+        if (!cloudOk) { alert('雲端儲存失敗，照片可能存不起來，請檢查網路後再按一次儲存。'); return; }
+        if (!localOk) alert('照片已存到雲端（本機空間不足，本機不留照片，開啟時會從雲端載入）。');
         window.closeRealEstateModal();
         window.renderRealEstateCasesView();
     };
