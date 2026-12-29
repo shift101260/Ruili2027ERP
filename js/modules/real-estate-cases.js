@@ -485,7 +485,7 @@
         row.innerHTML =
             '<div><label class="' + lab + '">地段位置或門牌</label><input type="text" class="rpr-loc ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總價</label><input type="text" class="rpr-total ' + inp + '"></div>' +
-            '<div><label class="' + lab + '">交易日期</label><input type="date" class="rpr-date ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">交易日期</label><input type="text" placeholder="2026/12/29" class="rpr-date ' + inp + '"></div>' +
             '<div><label class="' + lab + '">單價（萬元/坪）</label><input type="text" class="rpr-unit ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總面積（坪）</label><input type="text" class="rpr-area ' + inp + '"></div>' +
             '<div><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
