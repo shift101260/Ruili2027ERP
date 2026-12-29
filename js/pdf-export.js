@@ -61,7 +61,7 @@ window.ruiliExportPdf = async function (area, filename) {
         if (err && err.name === 'AbortError') return; // 使用者取消分享
         alert('PDF 產生失敗：' + (err && err.message ? err.message : err));
     } finally {
-        area.style.display = prevDisplay || 'none';
+        area.style.display = 'none';
         area.style.position = ''; area.style.left = ''; area.style.top = '';
         area.style.width = ''; area.style.background = '';
     }

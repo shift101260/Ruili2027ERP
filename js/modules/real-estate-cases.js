@@ -961,6 +961,7 @@
                 </div>
             </div>`;
         }
+        area.style.display = 'none';
         area.innerHTML = html;
 
         window.ruiliExportPdf(area, '不動產買賣案件-' + (item.name || item.id) + '.pdf');
