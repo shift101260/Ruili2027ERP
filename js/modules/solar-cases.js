@@ -56,6 +56,12 @@
         return list;
     }
 
+    window.filterSolarList = function (q) {
+        q = (q || '').trim().toLowerCase();
+        document.querySelectorAll('#solar-list > div').forEach(el => {
+            el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+    };
     window.renderSolarCasesView = async function (cat) {
         currentCat = cat;
         const view = document.getElementById('view-content');
@@ -81,9 +87,12 @@
                         <h2 class="text-base font-bold text-[#2C2A29] m-0 whitespace-nowrap">${CATS[cat]}</h2>
                         <span class="px-2 py-0.5 bg-[#F5F4F0] text-stone-600 rounded-full text-[11px] font-bold whitespace-nowrap">${list.length} 筆</span>
                     </div>
-                    <button onclick="openSolarCaseModal()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"><i class="fa-solid fa-plus"></i><span>新增案件</span></button>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <input type="text" oninput="window.filterSolarList(this.value)" placeholder="搜尋案件..." class="flex-1 min-w-0 sm:w-64 px-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                        <button onclick="openSolarCaseModal()" class="px-3.5 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"><i class="fa-solid fa-plus"></i><span>新增案件</span></button>
+                    </div>
                 </div>
-                ${cards || '<p class="text-xs text-stone-400">尚無資料，按右上新增。</p>'}
+                <div id="solar-list" class="space-y-2.5">${cards || '<p class="text-xs text-stone-400">尚無資料，按右上新增。</p>'}</div>
             </div>
             <div id="solar-case-modal" class="hidden fixed inset-0 z-[95] items-center justify-center p-3 bg-black/60" style="display:none">
                 <div class="bg-[#FAF8F5] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-3">
