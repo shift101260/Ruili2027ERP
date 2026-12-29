@@ -153,7 +153,7 @@
         await sb.from(table).delete().eq('id', id);
     }
     async function cloudSync(table, loadFn, saveFn, rerenderFn) {
-        const sb = window.supabaseClient; if (!sb || __cloudSyncing || __cloudSyncedOnce) return;
+        const sb = window.supabaseClient; if (!sb || __cloudSyncing) return;
         __cloudSyncing = true; __cloudSyncedOnce = true;
         try {
             const { data, error } = await sb.from(table).select('*');
@@ -606,7 +606,19 @@
 
         const titleEl = document.getElementById('re-modal-title');
         if (id) {
-            const item = loadCases().find(c => c.id === id);
+            let item = loadCases().find(c => c.id === id);
+            if (window.supabaseClient) {
+                try {
+                    const { data } = await window.supabaseClient.from('real_estate_cases').select('*').eq('id', id).single();
+                    const rec = data && (data.data || data.payload || data.record);
+                    if (rec && (!item || (rec.updatedAt || '') >= (item.updatedAt || ''))) {
+                        item = { ...item, ...rec };
+                        const list = loadCases(); const ix = list.findIndex(c => c.id === id);
+                        if (ix >= 0) list[ix] = item; else list.unshift(item);
+                        try { saveCases(list); } catch (e) {}
+                    }
+                } catch (e) {}
+            }
             if (item) {
                 if (titleEl) titleEl.textContent = '編輯不動產買賣現勘紀錄';
                 document.getElementById('re-id').value = item.id || '';
