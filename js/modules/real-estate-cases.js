@@ -488,12 +488,14 @@
             '<div><label class="' + lab + '">交易日期</label><input type="text" placeholder="2026/12/29" class="rpr-date ' + inp + '"></div>' +
             '<div><label class="' + lab + '">單價（萬元/坪）</label><input type="text" class="rpr-unit ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總面積（坪）</label><input type="text" class="rpr-area ' + inp + '"></div>' +
-            '<div><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
+            '<div><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>' +
+            '<div style="grid-column:1 / -1;"><label class="' + lab + '">備註</label><input type="text" class="rpr-note ' + inp + '"></div>';
         row.querySelector('.rpr-loc').value = d.loc || '';
         row.querySelector('.rpr-total').value = d.total || '';
         row.querySelector('.rpr-date').value = d.date || '';
         row.querySelector('.rpr-unit').value = d.unit || '';
         row.querySelector('.rpr-area').value = d.area || '';
+        row.querySelector('.rpr-note').value = d.note || '';
         row.querySelector('.rpr-del').addEventListener('click', () => row.remove());
         box.appendChild(row);
     };
@@ -503,7 +505,8 @@
             total: r.querySelector('.rpr-total').value.trim(),
             date: r.querySelector('.rpr-date').value,
             unit: r.querySelector('.rpr-unit').value.trim(),
-            area: r.querySelector('.rpr-area').value.trim()
+            area: r.querySelector('.rpr-area').value.trim(),
+            note: r.querySelector('.rpr-note').value.trim()
         })).filter(x => x.loc || x.total || x.date);
     }
 
@@ -892,7 +895,7 @@
                     ${item.prices && item.prices.length ? `
                     <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;">
                         <thead><tr>${['實價登錄：地段位置或門牌','總價','交易日期','單價（萬元/坪）','總面積（坪）'].map(h => `<th style="border:1px solid #E5E2DC;padding:4px;background:#FAF8F5;text-align:left;">${h}</th>`).join('')}</tr></thead>
-                        <tbody>${item.prices.map(x => `<tr>${[x.loc,x.total,x.date,x.unit,x.area].map(v => `<td style="border:1px solid #E5E2DC;padding:4px;">${esc(v || '')}</td>`).join('')}</tr>`).join('')}</tbody>
+                        <tbody>${item.prices.map(x => `<tr>${[x.loc,x.total,x.date,x.unit,x.area].map(v => `<td style="border:1px solid #E5E2DC;padding:4px;">${esc(v || '')}</td>`).join('')}</tr>` + (x.note ? `<tr><td colspan="5" style="border:1px solid #E5E2DC;padding:4px;">備註：${esc(x.note)}</td></tr>` : '')).join('')}</tbody>
                     </table>` : ''}
                 </div>
 
