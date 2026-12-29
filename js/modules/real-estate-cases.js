@@ -283,7 +283,7 @@
                                 <div class="font-bold text-[#2C2A29]">地號明細</div>
                                 <button type="button" onclick="window.addReParcel()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增地號</button>
                             </div>
-                            <div id="re-parcels" class="space-y-3" style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;"></div>
+                            <div id="re-parcels" class="space-y-3" style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;"></div><style>@media (max-width:768px){#re-parcels .rp-row{min-width:900px}#re-prices .rpr-row{min-width:760px}}</style>
                             <div id="re-parcels-total" class="text-xs font-bold text-stone-700"></div>
                         </div>
 
@@ -435,7 +435,7 @@
         d = d || {};
         const box = document.getElementById('re-parcels'); if (!box) return;
         const row = document.createElement('div');
-        row.className = 'rp-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '180px 120px 110px 110px 120px 120px 110px auto'; row.style.alignItems = 'end'; row.style.minWidth = '960px';
+        row.className = 'rp-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '1.6fr 1fr 0.8fr 0.8fr 1.1fr 1fr 0.8fr auto'; row.style.alignItems = 'end';
         const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
         const lab = 'block text-[11px] font-bold text-stone-600 mb-1 whitespace-nowrap';
         row.innerHTML =
@@ -474,7 +474,7 @@
         d = d || {};
         const box = document.getElementById('re-prices'); if (!box) return;
         const row = document.createElement('div');
-        row.className = 'rpr-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '200px 110px 150px 120px 110px auto'; row.style.alignItems = 'end'; row.style.minWidth = '780px';
+        row.className = 'rpr-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '2fr 1fr 1.2fr 1fr 1fr auto'; row.style.alignItems = 'end';
         const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
         const lab = 'block text-[11px] font-bold text-stone-600 mb-1 whitespace-nowrap';
         row.innerHTML =
