@@ -244,10 +244,6 @@
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">每坪底價</label>
                                     <input type="text" id="re-unit-floor-price" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">實價登錄</label>
-                                    <input type="text" id="re-real-price" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                </div>
                             </div>
                         </div>
 
@@ -283,15 +279,16 @@
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">土地面寬 / 深度</label>
                                     <input type="text" id="re-land-size" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">電力</label>
-                                    <input type="text" id="re-power" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">水源</label>
-                                    <input type="text" id="re-water" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                </div>
                             </div>
+                        </div>
+
+                        <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                            <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+                                <div class="font-bold text-[#2C2A29]">地號明細（可新增／刪減）</div>
+                                <button type="button" onclick="window.addReParcel()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增地號</button>
+                            </div>
+                            <div id="re-parcels" class="space-y-3"></div>
+                            <div id="re-parcels-total" class="text-xs font-bold text-stone-700"></div>
                         </div>
 
                         <!-- 工廠資訊 -->
@@ -322,6 +319,14 @@
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">滴水 / 中脊</label>
                                     <input type="text" id="re-eave" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">電力</label>
+                                    <input type="text" id="re-power" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">水源</label>
+                                    <input type="text" id="re-water" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">備註</label>
                                     <textarea id="re-note" rows="3" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
@@ -330,6 +335,30 @@
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">照片（可多選上傳，列印時接續於後頁）</label>
                                     <input type="file" id="re-photo-input" accept="image/*" multiple onchange="window.handleRealEstatePhotoUpload(event)" class="text-xs">
                                     <div id="re-photo-preview" class="grid grid-cols-4 gap-2 mt-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                            <div class="font-bold text-[#2C2A29] border-b border-stone-100 pb-2">案件調查</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">地理環境</label>
+                                    <textarea id="re-geo" rows="2" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs font-bold text-stone-700">實價登錄</div>
+                                <button type="button" onclick="window.addRePrice()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增實價登錄</button>
+                            </div>
+                            <div id="re-prices" class="space-y-3"></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">帶看地址</label>
+                                    <input type="text" id="re-visit-address" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">備註</label>
+                                    <textarea id="re-invest-note" rows="2" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -385,6 +414,99 @@
         if (container) container.innerHTML = renderListHtml(filtered);
     };
 
+
+    function parcelCalc(row) {
+        const area = parseFloat(row.querySelector('.rp-area').value) || 0;
+        const shareTxt = row.querySelector('.rp-share').value.trim();
+        let ratio = 1;
+        const m = shareTxt.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+        if (m && parseFloat(m[2]) !== 0) ratio = parseFloat(m[1]) / parseFloat(m[2]);
+        else if (shareTxt && !isNaN(parseFloat(shareTxt))) ratio = parseFloat(shareTxt);
+        const shareArea = area * ratio;
+        row.querySelector('.rp-share-area').value = shareArea ? shareArea.toFixed(2) : '';
+        row.querySelector('.rp-share-ping').value = shareArea ? (shareArea * 0.3025).toFixed(2) : '';
+        let ta = 0, tp = 0;
+        document.querySelectorAll('#re-parcels .rp-row').forEach(r => {
+            ta += parseFloat(r.querySelector('.rp-share-area').value) || 0;
+            tp += parseFloat(r.querySelector('.rp-share-ping').value) || 0;
+        });
+        const el = document.getElementById('re-parcels-total');
+        if (el) el.textContent = ta ? ('持分合計：' + ta.toFixed(2) + ' 平方公尺 / ' + tp.toFixed(2) + ' 坪') : '';
+    }
+    window.addReParcel = function (d) {
+        d = d || {};
+        const box = document.getElementById('re-parcels'); if (!box) return;
+        const row = document.createElement('div');
+        row.className = 'rp-row grid grid-cols-2 sm:grid-cols-4 gap-2 border border-stone-100 rounded-xl p-3';
+        const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
+        const lab = 'block text-[11px] font-bold text-stone-600 mb-1';
+        row.innerHTML =
+            '<div><label class="' + lab + '">地號</label><input type="text" class="rp-no ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">都內/都外</label><select class="rp-zone ' + inp + '"><option value="">請選擇</option><option value="都內">都內</option><option value="都外">都外</option></select></div>' +
+            '<div><label class="' + lab + '">類別</label><input type="text" class="rp-type ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">用途</label><input type="text" class="rp-use ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">平方公尺</label><input type="number" step="any" class="rp-area ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">持分（如 1/2）</label><input type="text" class="rp-share ' + inp + '" placeholder="1/1"></div>' +
+            '<div><label class="' + lab + '">持分平方公尺</label><input type="text" readonly class="rp-share-area ' + inp + ' bg-stone-50"></div>' +
+            '<div><label class="' + lab + '">持分坪數</label><input type="text" readonly class="rp-share-ping ' + inp + ' bg-stone-50"></div>' +
+            '<div class="col-span-2 sm:col-span-4 text-right"><button type="button" class="rp-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此地號</button></div>';
+        row.querySelector('.rp-no').value = d.no || '';
+        row.querySelector('.rp-zone').value = d.zone || '';
+        row.querySelector('.rp-type').value = d.type || '';
+        row.querySelector('.rp-use').value = d.use || '';
+        row.querySelector('.rp-area').value = d.area || '';
+        row.querySelector('.rp-share').value = d.share || '';
+        row.querySelectorAll('.rp-area,.rp-share').forEach(el => el.addEventListener('input', () => parcelCalc(row)));
+        row.querySelector('.rp-del').addEventListener('click', () => { row.remove(); parcelCalc(row); });
+        box.appendChild(row);
+        parcelCalc(row);
+    };
+    function collectParcels() {
+        return Array.from(document.querySelectorAll('#re-parcels .rp-row')).map(r => ({
+            no: r.querySelector('.rp-no').value.trim(),
+            zone: r.querySelector('.rp-zone').value,
+            type: r.querySelector('.rp-type').value.trim(),
+            use: r.querySelector('.rp-use').value.trim(),
+            area: r.querySelector('.rp-area').value.trim(),
+            share: r.querySelector('.rp-share').value.trim(),
+            shareArea: r.querySelector('.rp-share-area').value,
+            sharePing: r.querySelector('.rp-share-ping').value
+        })).filter(x => x.no || x.area || x.type || x.use);
+    }
+
+
+    window.addRePrice = function (d) {
+        d = d || {};
+        const box = document.getElementById('re-prices'); if (!box) return;
+        const row = document.createElement('div');
+        row.className = 'rpr-row grid grid-cols-2 sm:grid-cols-3 gap-2 border border-stone-100 rounded-xl p-3';
+        const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
+        const lab = 'block text-[11px] font-bold text-stone-600 mb-1';
+        row.innerHTML =
+            '<div class="col-span-2 sm:col-span-3"><label class="' + lab + '">地段位置或門牌</label><input type="text" class="rpr-loc ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">總價</label><input type="text" class="rpr-total ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">交易日期</label><input type="date" class="rpr-date ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">單價（萬元/坪）</label><input type="text" class="rpr-unit ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">總面積（坪）</label><input type="text" class="rpr-area ' + inp + '"></div>' +
+            '<div class="col-span-2 sm:col-span-3 text-right"><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此筆</button></div>';
+        row.querySelector('.rpr-loc').value = d.loc || '';
+        row.querySelector('.rpr-total').value = d.total || '';
+        row.querySelector('.rpr-date').value = d.date || '';
+        row.querySelector('.rpr-unit').value = d.unit || '';
+        row.querySelector('.rpr-area').value = d.area || '';
+        row.querySelector('.rpr-del').addEventListener('click', () => row.remove());
+        box.appendChild(row);
+    };
+    function collectPrices() {
+        return Array.from(document.querySelectorAll('#re-prices .rpr-row')).map(r => ({
+            loc: r.querySelector('.rpr-loc').value.trim(),
+            total: r.querySelector('.rpr-total').value.trim(),
+            date: r.querySelector('.rpr-date').value,
+            unit: r.querySelector('.rpr-unit').value.trim(),
+            area: r.querySelector('.rpr-area').value.trim()
+        })).filter(x => x.loc || x.total || x.date);
+    }
+
     window.openRealEstateModal = function (id) {
         const modal = document.getElementById('reCaseModal');
         const form = document.getElementById('re-case-form');
@@ -403,7 +525,6 @@
                 document.getElementById('re-unit-price').value = item.unitPrice || '';
                 document.getElementById('re-total-floor-price').value = item.totalFloorPrice || '';
                 document.getElementById('re-unit-floor-price').value = item.unitFloorPrice || '';
-                document.getElementById('re-real-price').value = item.realPrice || '';
                 document.getElementById('re-address').value = item.address || '';
                 document.getElementById('re-land-no').value = item.landNo || '';
                 document.getElementById('re-zoning').value = item.zoning || '';
@@ -420,12 +541,25 @@
                 document.getElementById('re-crane').value = item.crane || '';
                 document.getElementById('re-eave').value = [item.eave, item.ridge].filter(Boolean).join(' / ');
                 document.getElementById('re-note').value = item.note || '';
-                currentPhotos = item.photos ? JSON.parse(JSON.stringify(item.photos)) : [];
+                const pbox = document.getElementById('re-parcels'); if (pbox) pbox.innerHTML = '';
+                if (item.parcels && item.parcels.length) item.parcels.forEach(x => window.addReParcel(x));
+                else window.addReParcel({ no: item.landNo || '' });
+                                document.getElementById('re-geo').value = item.geo || '';
+                document.getElementById('re-visit-address').value = item.visitAddress || '';
+                document.getElementById('re-invest-note').value = item.investNote || '';
+                const prbox = document.getElementById('re-prices'); if (prbox) prbox.innerHTML = '';
+                if (item.prices && item.prices.length) item.prices.forEach(x => window.addRePrice(x));
+                else window.addRePrice();
+                                currentPhotos = item.photos ? JSON.parse(JSON.stringify(item.photos)) : [];
                 renderRealEstatePhotoPreview();
             }
         } else {
             if (titleEl) titleEl.textContent = '新增不動產買賣現勘紀錄';
             document.getElementById('re-id').value = '';
+            const pbox2 = document.getElementById('re-parcels'); if (pbox2) pbox2.innerHTML = '';
+            window.addReParcel();
+            const prbox2 = document.getElementById('re-prices'); if (prbox2) prbox2.innerHTML = '';
+            window.addRePrice();
             currentPhotos = [];
             renderRealEstatePhotoPreview();
         }
@@ -465,9 +599,13 @@
             unitPrice: document.getElementById('re-unit-price').value.trim(),
             totalFloorPrice: document.getElementById('re-total-floor-price').value.trim(),
             unitFloorPrice: document.getElementById('re-unit-floor-price').value.trim(),
-            realPrice: document.getElementById('re-real-price').value.trim(),
             address: document.getElementById('re-address').value.trim(),
             landNo: document.getElementById('re-land-no').value.trim(),
+            parcels: collectParcels(),
+            geo: document.getElementById('re-geo').value.trim(),
+            prices: collectPrices(),
+            visitAddress: document.getElementById('re-visit-address').value.trim(),
+            investNote: document.getElementById('re-invest-note').value.trim(),
             zoning: document.getElementById('re-zoning').value.trim(),
             announcedValue: document.getElementById('re-announced-value').value.trim(),
             road: document.getElementById('re-road').value.trim(),
@@ -563,10 +701,6 @@
                             <div class="re-pdf-label">單價</div>
                             <div class="re-pdf-value">${esc(item.unitPrice)}</div>
                         </div>
-                        <div class="re-pdf-item full">
-                            <div class="re-pdf-label">實價登錄</div>
-                            <div class="re-pdf-value">${esc(item.realPrice)}</div>
-                        </div>
                     </div>
                 </div>
 
@@ -602,16 +736,18 @@
                             <div class="re-pdf-label">土地面寬 / 深度</div>
                             <div class="re-pdf-value">${esc(item.landSize)}</div>
                         </div>
-                        <div class="re-pdf-item">
-                            <div class="re-pdf-label">電力</div>
-                            <div class="re-pdf-value">${esc(item.power)}</div>
-                        </div>
-                        <div class="re-pdf-item">
-                            <div class="re-pdf-label">水源</div>
-                            <div class="re-pdf-value">${esc(item.water)}</div>
-                        </div>
                     </div>
                 </div>
+
+                ${item.parcels && item.parcels.length ? `
+                <div class="re-pdf-card">
+                    <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>地號明細</span></div>
+                    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                        <thead><tr>${['地號','都內/都外','類別','用途','平方公尺','持分','持分平方公尺','持分坪數'].map(h => `<th style="border:1px solid #E5E2DC;padding:4px;background:#FAF8F5;text-align:left;">${h}</th>`).join('')}</tr></thead>
+                        <tbody>${item.parcels.map(x => `<tr>${[x.no,x.zone,x.type,x.use,x.area,x.share,x.shareArea,x.sharePing].map(v => `<td style="border:1px solid #E5E2DC;padding:4px;">${esc(v || '')}</td>`).join('')}</tr>`).join('')}
+                        <tr><td colspan="6" style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">持分合計</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.parcels.reduce((s,x)=>s+(parseFloat(x.shareArea)||0),0).toFixed(2)}</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.parcels.reduce((s,x)=>s+(parseFloat(x.sharePing)||0),0).toFixed(2)}</td></tr></tbody>
+                    </table>
+                </div>` : ''}
 
                 <!-- 工廠資訊 -->
                 <div class="re-pdf-card" style="flex:1;">
@@ -641,11 +777,42 @@
                             <div class="re-pdf-label">滴水 / 中脊</div>
                             <div class="re-pdf-value">${esc([item.eave, item.ridge].filter(Boolean).join(' / '))}</div>
                         </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">電力</div>
+                            <div class="re-pdf-value">${esc(item.power)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">水源</div>
+                            <div class="re-pdf-value">${esc(item.water)}</div>
+                        </div>
                         <div class="re-pdf-item full">
                             <div class="re-pdf-label">備註</div>
                             <div class="re-pdf-value" style="min-height:60px; border-bottom:none;">${esc(item.note)}</div>
                         </div>
                     </div>
+                </div>
+
+                <div class="re-pdf-card">
+                    <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>四、案件調查</span></div>
+                    <div class="re-pdf-grid">
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">地理環境</div>
+                            <div class="re-pdf-value">${esc(item.geo)}</div>
+                        </div>
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">帶看地址</div>
+                            <div class="re-pdf-value">${esc(item.visitAddress)}</div>
+                        </div>
+                        <div class="re-pdf-item full">
+                            <div class="re-pdf-label">備註</div>
+                            <div class="re-pdf-value">${esc(item.investNote)}</div>
+                        </div>
+                    </div>
+                    ${item.prices && item.prices.length ? `
+                    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;">
+                        <thead><tr>${['實價登錄：地段位置或門牌','總價','交易日期','單價（萬元/坪）','總面積（坪）'].map(h => `<th style="border:1px solid #E5E2DC;padding:4px;background:#FAF8F5;text-align:left;">${h}</th>`).join('')}</tr></thead>
+                        <tbody>${item.prices.map(x => `<tr>${[x.loc,x.total,x.date,x.unit,x.area].map(v => `<td style="border:1px solid #E5E2DC;padding:4px;">${esc(v || '')}</td>`).join('')}</tr>`).join('')}</tbody>
+                    </table>` : ''}
                 </div>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #EAE4D9; padding-top:8px; font-size:10px; color:#B0A99F;">
