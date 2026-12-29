@@ -264,10 +264,6 @@
                                     <input type="text" id="re-zoning" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">公告現值</label>
-                                    <input type="text" id="re-announced-value" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
-                                </div>
-                                <div>
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">道路產權</label>
                                     <input type="text" id="re-road" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
@@ -522,7 +518,6 @@
                 document.getElementById('re-address').value = item.address || '';
                 document.getElementById('re-land-no').value = item.landNo || '';
                 document.getElementById('re-zoning').value = item.zoning || '';
-                document.getElementById('re-announced-value').value = item.announcedValue || '';
                 document.getElementById('re-road').value = item.road || '';
                 document.getElementById('re-land-area').value = item.landArea || '';
                 document.getElementById('re-land-size').value = item.landSize || '';
@@ -601,7 +596,6 @@
             visitAddress: document.getElementById('re-visit-address').value.trim(),
             investNote: document.getElementById('re-invest-note').value.trim(),
             zoning: document.getElementById('re-zoning').value.trim(),
-            announcedValue: document.getElementById('re-announced-value').value.trim(),
             road: document.getElementById('re-road').value.trim(),
             landArea: document.getElementById('re-land-area').value.trim(),
             landSize: document.getElementById('re-land-size').value.trim(),
@@ -713,10 +707,6 @@
                         <div class="re-pdf-item">
                             <div class="re-pdf-label">使用分區</div>
                             <div class="re-pdf-value">${esc(item.zoning)}</div>
-                        </div>
-                        <div class="re-pdf-item">
-                            <div class="re-pdf-label">公告現值</div>
-                            <div class="re-pdf-value">${esc(item.announcedValue)}</div>
                         </div>
                         <div class="re-pdf-item">
                             <div class="re-pdf-label">道路產權</div>
