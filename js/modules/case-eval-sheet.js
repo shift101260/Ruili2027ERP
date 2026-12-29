@@ -201,11 +201,12 @@
         return false;
     }
     async function cloudDelete(table, id) {
-        const sb = window.supabaseClient; if (!sb) return;
-        await sb.from(table).delete().eq('id', id);
+        const sb = window.supabaseClient; if (!sb) return false;
+        const { error } = await sb.from(table).delete().eq('id', id);
+        return !error;
     }
     async function cloudSync(table, loadFn, saveFn, rerenderFn) {
-        const sb = window.supabaseClient; if (!sb || __cloudSyncing || __cloudSyncedOnce) return;
+        const sb = window.supabaseClient; if (!sb || __cloudSyncing) return;
         __cloudSyncing = true; __cloudSyncedOnce = true;
         try {
             const { data, error } = await sb.from(table).select('*');
@@ -215,7 +216,15 @@
             const cloudIds = new Set(cloud.map(r => r.id));
             const localOnly = local.filter(r => !cloudIds.has(r.id));
             for (const r of localOnly) await cloudUpsert(table, r);
-            const merged = [...localOnly, ...cloud];
+            const localMap = new Map(local.map(r => [r.id, r]));
+            const mergedCloud = cloud.map(c => {
+                const l = localMap.get(c.id);
+                if (!l) return c;
+                if ((l.updatedAt || '') > (c.updatedAt || '')) return l;
+                if (l.photos && l.photos.length && !(c.photos && c.photos.length)) return { ...c, photos: l.photos };
+                return c;
+            });
+            const merged = [...localOnly, ...mergedCloud];
             if (JSON.stringify(merged) !== JSON.stringify(local)) { saveFn(merged); rerenderFn(); }
         } catch (e) { /* 離線時保留本機 */ }
         __cloudSyncing = false;
@@ -337,10 +346,17 @@
         });
     };
 
-    window.openEvalSheetModal = function (id) {
+    window.openEvalSheetModal = async function (id) {
         const modal = document.getElementById('evalSheetModal');
         if (!modal) return;
-        const found = id ? loadList().find(x => x.id === id) : null;
+        let found = id ? loadList().find(x => x.id === id) : null;
+        if (id && window.supabaseClient) {
+            try {
+                const { data } = await window.supabaseClient.from('case_evaluations').select('*').eq('id', id).single();
+                const rec = data && (data.data || data.payload || data.record);
+                if (rec && (!found || (rec.updatedAt || '') >= (found.updatedAt || ''))) found = { ...found, ...rec };
+            } catch (e) {}
+        }
         document.getElementById('ev-id').value = found?.id || '';
         document.getElementById('ev-date').value = found?.date || new Date().toISOString().slice(0, 10);
         document.getElementById('ev-name').value = found?.caseName || '';
@@ -379,7 +395,7 @@
         renderEvalPhotoPreview();
     };
 
-    window.saveEvalSheet = function () {
+    window.saveEvalSheet = async function () {
         const caseName = document.getElementById('ev-name').value.trim();
         if (!caseName) return alert('請輸入案件名稱！');
         const id = document.getElementById('ev-id').value || ('EV-' + Date.now());
@@ -395,29 +411,37 @@
             reply: document.getElementById('ev-reply').value.trim(),
             quote: document.getElementById('ev-quote').value.trim(),
             photos: currentPhotos,
+            updatedAt: new Date().toISOString(),
             branch: (loadList().find(x => x.id === id)?.branch) || (window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ')
         };
         const list = loadList().filter(x => x.id !== id);
         list.unshift(record);
         try { saveList(list); } catch { try { saveList(list.map(x => x.id === id ? { ...x, photos: [] } : x)); } catch {} }
-        cloudUpsert('case_evaluations', record);
-        if (false) {
-        }
+        const ok = await cloudUpsert('case_evaluations', record);
+        if (!ok) { alert('雲端儲存失敗，資料可能存不起來，請檢查網路後再按一次儲存。'); return; }
         document.getElementById('evalSheetModal').classList.add('hidden');
         window.renderCaseEvalSheetView();
     };
 
-    window.deleteEvalSheet = function (id) {
+    window.deleteEvalSheet = async function (id) {
         if (!confirm('確定刪除此筆案件評估表？')) return;
         saveList(loadList().filter(x => x.id !== id));
-        cloudDelete('case_evaluations', id);
+        const ok = await cloudDelete('case_evaluations', id);
+        if (!ok) alert('雲端刪除失敗，這筆可能還在雲端，請檢查網路後再刪一次。');
         window.renderCaseEvalSheetView();
     };
 
     // 列印 / 匯出 A4 PDF
-    window.printEvalSheet = function (id) {
-        const item = loadList().find(x => x.id === id);
+    window.printEvalSheet = async function (id) {
+        let item = loadList().find(x => x.id === id);
         if (!item) return;
+        if (window.supabaseClient) {
+            try {
+                const { data } = await window.supabaseClient.from('case_evaluations').select('*').eq('id', id).single();
+                const rec = data && (data.data || data.payload || data.record);
+                if (rec && (rec.updatedAt || '') >= (item.updatedAt || '')) item = { ...item, ...rec };
+            } catch (e) {}
+        }
 
         let area = document.getElementById('eval-print-area');
         if (!area) {

@@ -95,11 +95,11 @@ function getExpenseData(year) {
 // 儲存該年度資料
 function saveExpenseData(year, data) {
     localStorage.setItem(expenseStorageKey(year), JSON.stringify(data));
-    expenseCloudUpsert(year, data);
+    expenseCloudUpsert(year, data).then(ok => { if (!ok) alert('支出雲端儲存失敗，請檢查網路後再操作一次。'); });
 }
 // ===== 雲端同步（Supabase expenses 表，每年一筆）=====
 async function expenseCloudUpsert(year, data) {
-    const sb = window.supabaseClient; if (!sb) return;
+    const sb = window.supabaseClient; if (!sb) return false;
     const br = viewExpenseBranch();
     const record = { id: 'expenses-' + year + '-' + br, year: Number(year), branch: br, data: data };
     const tries = [
@@ -109,12 +109,13 @@ async function expenseCloudUpsert(year, data) {
         { id: record.id, payload: record },
         { id: record.id, record: record }
     ];
-    for (const row of tries) { const { error } = await sb.from('expenses').upsert(row); if (!error) return; }
+    for (const row of tries) { const { error } = await sb.from('expenses').upsert(row); if (!error) return true; }
+    return false;
 }
 let __expSyncedOnce = false;
 async function expenseCloudSync() {
-    const sb = window.supabaseClient; if (!sb || __expSyncedOnce) return;
-    __expSyncedOnce = true;
+    const sb = window.supabaseClient; if (!sb || window.__expSyncing) return;
+    window.__expSyncing = true;
     try {
         const { data, error } = await sb.from('expenses').select('*');
         if (error || !data) return;
@@ -136,6 +137,7 @@ async function expenseCloudSync() {
         }
         if (changed) { saveExpenseYears([...years]); renderExpensesModule(); }
     } catch(e) {}
+    window.__expSyncing = false;
 }
 
 
@@ -177,7 +179,12 @@ function deleteExpenseYear() {
     const updatedYears = years.filter(y => y !== targetYear);
     saveExpenseYears(updatedYears);
     localStorage.removeItem(`ruili_expenses_${targetYear}`);
-    if (window.supabaseClient) window.supabaseClient.from('expenses').delete().eq('id', 'expenses-' + targetYear);
+    localStorage.removeItem(`ruili_expenses_${targetYear}_RENWU`);
+    if (window.supabaseClient) {
+        window.supabaseClient.from('expenses').delete().eq('id', 'expenses-' + targetYear + '-HQ');
+        window.supabaseClient.from('expenses').delete().eq('id', 'expenses-' + targetYear + '-RENWU');
+        window.supabaseClient.from('expenses').delete().eq('id', 'expenses-' + targetYear);
+    }
 
     currentExpenseYear = updatedYears[0];
     renderExpensesModule();

@@ -19,7 +19,7 @@
     function saveLocal(cat, list) { try { localStorage.setItem(lsKey(cat), JSON.stringify(list)); } catch (e) { try { localStorage.setItem(lsKey(cat), JSON.stringify(list.map(x => ({ ...x, photos: [] })))); } catch (e2) {} } }
 
     async function cloudUpsert(rec) {
-        const sb = window.supabaseClient; if (!sb) return;
+        const sb = window.supabaseClient; if (!sb) return false;
         const attempts = [
             { id: rec.id, branch: rec.branch, name: rec.name || '', data: rec, updated_at: new Date().toISOString() },
             { id: rec.id, branch: rec.branch, data: rec, updated_at: new Date().toISOString() },
@@ -29,12 +29,14 @@
         ];
         for (const row of attempts) {
             const { error } = await sb.from(TABLE).upsert(row);
-            if (!error) return;
+            if (!error) return true;
         }
+        return false;
     }
     async function cloudDelete(id) {
-        const sb = window.supabaseClient; if (!sb) return;
-        await sb.from(TABLE).delete().eq('id', id);
+        const sb = window.supabaseClient; if (!sb) return false;
+        const { error } = await sb.from(TABLE).delete().eq('id', id);
+        return !error;
     }
     async function sync(cat) {
         const sb = window.supabaseClient;
@@ -47,7 +49,9 @@
                         .filter(r => r && r.category === cat && (window.ruiliRole !== 'renwu_staff' || (r.branch || 'HQ') === 'RENWU'));
                     const cloudIds = new Set(cloud.map(r => r.id));
                     for (const r of list) if (!cloudIds.has(r.id)) await cloudUpsert(r);
-                    const merged = [...cloud, ...list.filter(r => !cloudIds.has(r.id))];
+                    const localMap = new Map(list.map(r => [r.id, r]));
+                    const mergedCloud = cloud.map(c => { const l = localMap.get(c.id); return (l && (l.updatedAt || '') > (c.updatedAt || '')) ? l : c; });
+                    const merged = [...mergedCloud, ...list.filter(r => !cloudIds.has(r.id))];
                     list = merged; saveLocal(cat, list);
                 }
             } catch (e) {}
@@ -164,13 +168,15 @@
             date: new Date().toISOString().slice(0,10),
             name,
             fields,
-            photos
+            photos,
+            updatedAt: new Date().toISOString()
         };
         let list = cache[currentCat] || loadLocal(currentCat);
         const idx = list.findIndex(x => x.id === rec.id);
         if (idx >= 0) list[idx] = rec; else list.unshift(rec);
         saveLocal(currentCat, list); cache[currentCat] = list;
-        await cloudUpsert(rec);
+        const ok = await cloudUpsert(rec);
+        if (!ok) { alert('雲端儲存失敗，資料可能存不起來，請檢查網路後再按一次儲存。'); return; }
         closeSolarCaseModal();
         renderSolarCasesView(currentCat);
     };
@@ -222,7 +228,8 @@
         if (!confirm('確定刪除這筆？')) return;
         let list = (cache[currentCat] || loadLocal(currentCat)).filter(x => x.id !== id);
         saveLocal(currentCat, list); cache[currentCat] = list;
-        await cloudDelete(id);
+        const ok = await cloudDelete(id);
+        if (!ok) alert('雲端刪除失敗，這筆可能還在雲端，請檢查網路後再刪一次。');
         renderSolarCasesView(currentCat);
     };
 })();
