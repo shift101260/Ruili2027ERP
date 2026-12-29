@@ -225,6 +225,10 @@
                                     <input type="text" id="re-name" required class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
                                 <div>
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">網路行銷案件名稱</label>
+                                    <input type="text" id="re-marketing-name" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div>
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">總價</label>
                                     <input type="text" id="re-total-price" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
@@ -386,6 +390,7 @@
                 if (titleEl) titleEl.textContent = '編輯不動產買賣現勘紀錄';
                 document.getElementById('re-id').value = item.id || '';
                 document.getElementById('re-name').value = item.name || '';
+                document.getElementById('re-marketing-name').value = item.marketingName || '';
                 document.getElementById('re-total-price').value = item.totalPrice || '';
                 document.getElementById('re-unit-price').value = item.unitPrice || '';
                 document.getElementById('re-real-price').value = item.realPrice || '';
@@ -445,6 +450,7 @@
         const record = {
             id,
             name: document.getElementById('re-name').value.trim(),
+            marketingName: document.getElementById('re-marketing-name').value.trim(),
             totalPrice: document.getElementById('re-total-price').value.trim(),
             unitPrice: document.getElementById('re-unit-price').value.trim(),
             realPrice: document.getElementById('re-real-price').value.trim(),
@@ -524,6 +530,10 @@
                         <div class="re-pdf-item full">
                             <div class="re-pdf-label">案件名稱</div>
                             <div class="re-pdf-value" style="font-size:16px; font-weight:700;">${esc(item.name)}</div>
+                        </div>
+                        <div class="re-pdf-item">
+                            <div class="re-pdf-label">網路行銷案件名稱</div>
+                            <div class="re-pdf-value">${esc(item.marketingName)}</div>
                         </div>
                         <div class="re-pdf-item">
                             <div class="re-pdf-label">總價</div>
