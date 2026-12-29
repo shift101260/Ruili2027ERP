@@ -283,7 +283,7 @@
                                 <div class="font-bold text-[#2C2A29]">地號明細</div>
                                 <button type="button" onclick="window.addReParcel()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增地號</button>
                             </div>
-                            <div id="re-parcels" class="space-y-3"></div>
+                            <div id="re-parcels" class="space-y-3" style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;"></div>
                             <div id="re-parcels-total" class="text-xs font-bold text-stone-700"></div>
                         </div>
 
@@ -337,7 +337,7 @@
                                 <div class="text-xs font-bold text-stone-700">實價登錄</div>
                                 <button type="button" onclick="window.addRePrice()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增實價登錄</button>
                             </div>
-                            <div id="re-prices" class="space-y-3"></div>
+                            <div id="re-prices" class="space-y-3" style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;"></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">地理環境</label>
@@ -433,9 +433,9 @@
         d = d || {};
         const box = document.getElementById('re-parcels'); if (!box) return;
         const row = document.createElement('div');
-        row.className = 'rp-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '2fr 1fr 1fr 1fr 1fr 1fr auto'; row.style.alignItems = 'end';
+        row.className = 'rp-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '180px 110px 110px 90px 120px 110px auto'; row.style.alignItems = 'end'; row.style.minWidth = '820px';
         const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
-        const lab = 'block text-[11px] font-bold text-stone-600 mb-1';
+        const lab = 'block text-[11px] font-bold text-stone-600 mb-1 whitespace-nowrap';
         row.innerHTML =
             '<div><label class="' + lab + '">地號</label><input type="text" class="rp-no ' + inp + '"></div>' +
             '<div><label class="' + lab + '">公告現值</label><input type="text" class="rp-announced ' + inp + '"></div>' +
@@ -469,9 +469,9 @@
         d = d || {};
         const box = document.getElementById('re-prices'); if (!box) return;
         const row = document.createElement('div');
-        row.className = 'rpr-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '2fr 1fr 1.2fr 1fr 1fr auto'; row.style.alignItems = 'end';
+        row.className = 'rpr-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '200px 110px 150px 120px 110px auto'; row.style.alignItems = 'end'; row.style.minWidth = '780px';
         const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
-        const lab = 'block text-[11px] font-bold text-stone-600 mb-1';
+        const lab = 'block text-[11px] font-bold text-stone-600 mb-1 whitespace-nowrap';
         row.innerHTML =
             '<div><label class="' + lab + '">地段位置或門牌</label><input type="text" class="rpr-loc ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總價</label><input type="text" class="rpr-total ' + inp + '"></div>' +
