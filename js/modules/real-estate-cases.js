@@ -415,8 +415,10 @@
         const area = parseFloat(row.querySelector('.rp-area').value) || 0;
         const shareTxt = row.querySelector('.rp-share').value.trim();
         let ratio = 1;
+        const mCn = shareTxt.match(/^(\d+(?:\.\d+)?)\s*分之\s*(\d+(?:\.\d+)?)$/);
         const m = shareTxt.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
-        if (m && parseFloat(m[2]) !== 0) ratio = parseFloat(m[1]) / parseFloat(m[2]);
+        if (mCn && parseFloat(mCn[1]) !== 0) ratio = parseFloat(mCn[2]) / parseFloat(mCn[1]);
+        else if (m && parseFloat(m[2]) !== 0) ratio = parseFloat(m[1]) / parseFloat(m[2]);
         else if (shareTxt && !isNaN(parseFloat(shareTxt))) ratio = parseFloat(shareTxt);
         const shareArea = area * ratio;
         row.querySelector('.rp-share-area').value = shareArea ? shareArea.toFixed(2) : '';
@@ -440,7 +442,7 @@
             '<div><label class="' + lab + '">地號</label><input type="text" class="rp-no ' + inp + '"></div>' +
             '<div><label class="' + lab + '">公告現值</label><input type="text" class="rp-announced ' + inp + '"></div>' +
             '<div><label class="' + lab + '">平方公尺</label><input type="number" step="any" class="rp-area ' + inp + '"></div>' +
-            '<div><label class="' + lab + '">持分（如 1/2）</label><input type="text" class="rp-share ' + inp + '" placeholder="1/1"></div>' +
+            '<div><label class="' + lab + '">持分（照謄本寫）</label><input type="text" class="rp-share ' + inp + '" placeholder="10000分之1310"></div>' +
             '<div><label class="' + lab + '">持分平方公尺</label><input type="text" readonly class="rp-share-area ' + inp + ' bg-stone-50"></div>' +
             '<div><label class="' + lab + '">持分坪數</label><input type="text" readonly class="rp-share-ping ' + inp + ' bg-stone-50"></div>' +
             '<div><button type="button" class="rp-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
