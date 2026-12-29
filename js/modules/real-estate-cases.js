@@ -751,7 +751,7 @@
         const today = new Date().toISOString().slice(0, 10);
 
         const photos = item.photos || [];
-        const totalPages = 1 + Math.ceil(photos.length / 2);
+        const totalPages = 2 + Math.ceil(photos.length / 2);
         let html = `
             <div class="re-a4-page">
                 <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
@@ -874,7 +874,18 @@
                     </div>
                 </div>
 
-                                ${item.buildings && item.buildings.length ? `
+                                <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #EAE4D9; padding-top:8px; font-size:10px; color:#B0A99F; margin-top:auto;">
+                    <span>RUILI GROUP</span>
+                    <span style="font-family:monospace;">1 / ${totalPages}</span>
+                </div>
+            </div>
+            <div class="re-a4-page">
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
+                    <div style="font-size:16px; font-weight:700; color:#2C2A29; letter-spacing:0.1em;">${esc(item.name)} ｜ 建物與案件調查</div>
+                    <div style="font-size:11px; font-weight:700; color:#C59B63; letter-spacing:0.08em; white-space:nowrap;">天梁不動產股份有限公司</div>
+                </div>
+
+                ${item.buildings && item.buildings.length ? `
                 <div class="re-pdf-card">
                     <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>建物明細（面積計算表）</span></div>
                     <table style="width:100%;border-collapse:collapse;font-size:11px;">
@@ -909,13 +920,13 @@
 
                 <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #EAE4D9; padding-top:8px; font-size:10px; color:#B0A99F;">
                     <span>RUILI GROUP</span>
-                    <span style="font-family:monospace;">1 / ${totalPages}</span>
+                    <span style="font-family:monospace;">2 / ${totalPages}</span>
                 </div>
             </div>
         `;
         for (let i = 0; i < photos.length; i += 2) {
             const pair = photos.slice(i, i + 2);
-            const pageNum = 2 + Math.floor(i / 2);
+            const pageNum = 3 + Math.floor(i / 2);
             html += `
             <div class="re-a4-page" style="gap:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #C59B63; padding-bottom:8px;">
