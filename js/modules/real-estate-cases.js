@@ -237,6 +237,14 @@
                                     <input type="text" id="re-unit-price" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
                                 <div>
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">總價底價</label>
+                                    <input type="text" id="re-total-floor-price" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">每坪底價</label>
+                                    <input type="text" id="re-unit-floor-price" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
+                                </div>
+                                <div>
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">實價登錄</label>
                                     <input type="text" id="re-real-price" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
@@ -393,6 +401,8 @@
                 document.getElementById('re-marketing-name').value = item.marketingName || '';
                 document.getElementById('re-total-price').value = item.totalPrice || '';
                 document.getElementById('re-unit-price').value = item.unitPrice || '';
+                document.getElementById('re-total-floor-price').value = item.totalFloorPrice || '';
+                document.getElementById('re-unit-floor-price').value = item.unitFloorPrice || '';
                 document.getElementById('re-real-price').value = item.realPrice || '';
                 document.getElementById('re-address').value = item.address || '';
                 document.getElementById('re-land-no').value = item.landNo || '';
@@ -453,6 +463,8 @@
             marketingName: document.getElementById('re-marketing-name').value.trim(),
             totalPrice: document.getElementById('re-total-price').value.trim(),
             unitPrice: document.getElementById('re-unit-price').value.trim(),
+            totalFloorPrice: document.getElementById('re-total-floor-price').value.trim(),
+            unitFloorPrice: document.getElementById('re-unit-floor-price').value.trim(),
             realPrice: document.getElementById('re-real-price').value.trim(),
             address: document.getElementById('re-address').value.trim(),
             landNo: document.getElementById('re-land-no').value.trim(),
@@ -539,7 +551,15 @@
                             <div class="re-pdf-label">總價</div>
                             <div class="re-pdf-value">${esc(item.totalPrice)}</div>
                         </div>
+                                                <div class="re-pdf-item">
+                            <div class="re-pdf-label">總價底價</div>
+                            <div class="re-pdf-value">${esc(item.totalFloorPrice)}</div>
+                        </div>
                         <div class="re-pdf-item">
+                            <div class="re-pdf-label">每坪底價</div>
+                            <div class="re-pdf-value">${esc(item.unitFloorPrice)}</div>
+                        </div>
+<div class="re-pdf-item">
                             <div class="re-pdf-label">單價</div>
                             <div class="re-pdf-value">${esc(item.unitPrice)}</div>
                         </div>
