@@ -323,13 +323,18 @@
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">水源</label>
                                     <input type="text" id="re-water" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
                                 </div>
-                                <div class="sm:col-span-2">
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">備註</label>
-                                    <textarea id="re-note" rows="3" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
-                                </div>
 
                             </div>
                         </div>
+                        <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                            <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+                                <div class="font-bold text-[#2C2A29]">建物明細</div>
+                                <button type="button" onclick="window.addReBuildingGroup()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增樓層</button>
+                            </div>
+                            <div id="re-buildings" class="space-y-3"></div>
+                            <div id="re-buildings-total" class="text-xs font-bold text-stone-700"></div>
+                        </div>
+
                         <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
                             <div class="font-bold text-[#2C2A29] border-b border-stone-100 pb-2">案件調查</div>
 
@@ -502,6 +507,80 @@
         })).filter(x => x.loc || x.total || x.date);
     }
 
+
+    function evalFormula(s) {
+        if (!s) return 0;
+        const expr = String(s).replace(/[xX×]/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')').replace(/\[|\]/g, m => m === '[' ? '(' : ')').replace(/,/g, '');
+        if (!/^[\d\.\+\-\*\/\(\)\s]+$/.test(expr)) return 0;
+        try { const v = Function('"use strict";return(' + expr + ')')(); return isFinite(v) ? v : 0; } catch (e) { return 0; }
+    }
+    function buildingCalc() {
+        let grand = 0;
+        document.querySelectorAll('#re-buildings .rb-group').forEach(g => {
+            let sub = 0;
+            g.querySelectorAll('.rb-row').forEach(r => {
+                const a = evalFormula(r.querySelector('.rb-formula').value);
+                r.querySelector('.rb-area').value = a ? a.toFixed(2) : '';
+                sub += a;
+            });
+            const el = g.querySelector('.rb-subtotal');
+            if (el) el.textContent = sub ? ('小計：' + sub.toFixed(2) + ' 平方公尺 / ' + (sub*0.3025).toFixed(2) + ' 坪') : '';
+            grand += sub;
+        });
+        const el = document.getElementById('re-buildings-total');
+        if (el) el.innerHTML = grand ? ('<span style="display:block;">總樓地板面積：' + grand.toFixed(2) + ' 平方公尺 / ' + (grand*0.3025).toFixed(2) + ' 坪</span>') : '';
+    }
+    window.addReBuildingRow = function (btn, d) {
+        d = d || {};
+        const box = btn.closest('.rb-group').querySelector('.rb-rows');
+        const row = document.createElement('div');
+        row.className = 'rb-row grid gap-2';
+        row.style.gridTemplateColumns = '1fr 2.2fr 1fr auto'; row.style.alignItems = 'end';
+        const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
+        const lab = 'block text-[11px] font-bold text-stone-600 mb-1 whitespace-nowrap';
+        row.innerHTML =
+            '<div><label class="' + lab + '">名稱</label><input type="text" class="rb-name ' + inp + '" placeholder="廠房"></div>' +
+            '<div><label class="' + lab + '">計算式</label><input type="text" class="rb-formula ' + inp + '" placeholder="10.40x36.45-(3.03x6.36)"></div>' +
+            '<div><label class="' + lab + '">面積（平方公尺）</label><input type="text" readonly class="rb-area ' + inp + ' bg-stone-50"></div>' +
+            '<div><button type="button" class="rb-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
+        row.querySelector('.rb-name').value = d.name || '';
+        row.querySelector('.rb-formula').value = d.formula || '';
+        row.querySelector('.rb-formula').addEventListener('input', buildingCalc);
+        row.querySelector('.rb-del').addEventListener('click', () => { row.remove(); buildingCalc(); });
+        box.appendChild(row);
+        buildingCalc();
+    };
+    window.addReBuildingGroup = function (d) {
+        d = d || {};
+        const box = document.getElementById('re-buildings'); if (!box) return;
+        const g = document.createElement('div');
+        g.className = 'rb-group border border-stone-100 rounded-xl p-3 space-y-2';
+        g.innerHTML =
+            '<div class="flex items-center gap-2">' +
+            '<input type="text" class="rb-floor px-2 py-1.5 border border-stone-200 rounded-lg text-xs font-bold focus:outline-none focus:border-[#C59B63]" placeholder="一樓" style="width:110px;">' +
+            '<button type="button" class="rb-add px-3 py-1.5 bg-white border border-[#C59B63] text-[#B38952] rounded-lg text-xs font-bold cursor-pointer">＋新增項目</button>' +
+            '<button type="button" class="rb-gdel px-3 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此樓層</button>' +
+            '<span class="rb-subtotal text-xs font-bold text-stone-700"></span></div>' +
+            '<div class="rb-rows space-y-2" style="overflow-x:auto;-webkit-overflow-scrolling:touch;"></div>';
+        g.querySelector('.rb-floor').value = d.floor || '';
+        g.querySelector('.rb-add').addEventListener('click', e => window.addReBuildingRow(e.currentTarget));
+        g.querySelector('.rb-gdel').addEventListener('click', () => { g.remove(); buildingCalc(); });
+        box.appendChild(g);
+        const rows = (d.rows && d.rows.length) ? d.rows : [{}];
+        rows.forEach(r => window.addReBuildingRow(g.querySelector('.rb-add'), r));
+        buildingCalc();
+    };
+    function collectBuildings() {
+        return Array.from(document.querySelectorAll('#re-buildings .rb-group')).map(g => ({
+            floor: g.querySelector('.rb-floor').value.trim(),
+            rows: Array.from(g.querySelectorAll('.rb-row')).map(r => ({
+                name: r.querySelector('.rb-name').value.trim(),
+                formula: r.querySelector('.rb-formula').value.trim(),
+                area: r.querySelector('.rb-area').value
+            })).filter(x => x.name || x.formula)
+        })).filter(x => x.floor || x.rows.length);
+    }
+
     window.openRealEstateModal = function (id) {
         const modal = document.getElementById('reCaseModal');
         const form = document.getElementById('re-case-form');
@@ -534,7 +613,6 @@
                 document.getElementById('re-floor-area').value = item.floorArea || '';
                 document.getElementById('re-crane').value = item.crane || '';
                 document.getElementById('re-eave').value = [item.eave, item.ridge].filter(Boolean).join(' / ');
-                document.getElementById('re-note').value = item.note || '';
                 const pbox = document.getElementById('re-parcels'); if (pbox) pbox.innerHTML = '';
                 if (item.parcels && item.parcels.length) item.parcels.forEach(x => window.addReParcel(x));
                 else window.addReParcel({ no: item.landNo || '' });
@@ -544,6 +622,9 @@
                 const prbox = document.getElementById('re-prices'); if (prbox) prbox.innerHTML = '';
                 if (item.prices && item.prices.length) item.prices.forEach(x => window.addRePrice(x));
                 else window.addRePrice();
+                                const bbox = document.getElementById('re-buildings'); if (bbox) bbox.innerHTML = '';
+                if (item.buildings && item.buildings.length) item.buildings.forEach(x => window.addReBuildingGroup(x));
+                else window.addReBuildingGroup({ floor: '一樓' });
                                 currentPhotos = item.photos ? JSON.parse(JSON.stringify(item.photos)) : [];
                 renderRealEstatePhotoPreview();
             }
@@ -554,6 +635,8 @@
             window.addReParcel();
             const prbox2 = document.getElementById('re-prices'); if (prbox2) prbox2.innerHTML = '';
             window.addRePrice();
+            const bbox2 = document.getElementById('re-buildings'); if (bbox2) bbox2.innerHTML = '';
+            window.addReBuildingGroup({ floor: '一樓' });
             currentPhotos = [];
             renderRealEstatePhotoPreview();
         }
@@ -600,6 +683,7 @@
             prices: collectPrices(),
             visitAddress: document.getElementById('re-visit-address').value.trim(),
             investNote: document.getElementById('re-invest-note').value.trim(),
+            buildings: collectBuildings(),
             zoning: document.getElementById('re-zoning').value.trim(),
             road: document.getElementById('re-road').value.trim(),
             landArea: document.getElementById('re-land-area').value.trim(),
@@ -612,7 +696,6 @@
             floorArea: document.getElementById('re-floor-area').value.trim(),
             crane: document.getElementById('re-crane').value.trim(),
             eave: document.getElementById('re-eave').value.trim(),
-            note: document.getElementById('re-note').value.trim(),
             photos: currentPhotos,
             branch: (list.find(c => c.id === id)?.branch) || (window.ruiliRole === 'renwu_staff' ? 'RENWU' : 'HQ')
         };
@@ -775,14 +858,20 @@
                             <div class="re-pdf-label">水源</div>
                             <div class="re-pdf-value">${esc(item.water)}</div>
                         </div>
-                        <div class="re-pdf-item full">
-                            <div class="re-pdf-label">備註</div>
-                            <div class="re-pdf-value" style="min-height:60px; border-bottom:none;">${esc(item.note)}</div>
-                        </div>
                     </div>
                 </div>
 
+                                ${item.buildings && item.buildings.length ? `
                 <div class="re-pdf-card">
+                    <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>建物明細（面積計算表）</span></div>
+                    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                        <thead><tr>${['樓層','名稱','計算式','面積（平方公尺）'].map(h => `<th style="border:1px solid #E5E2DC;padding:4px;background:#FAF8F5;text-align:left;">${h}</th>`).join('')}</tr></thead>
+                        <tbody>${item.buildings.map(g => g.rows.map((x,i) => `<tr>${i===0?`<td rowspan="${g.rows.length+1}" style="border:1px solid #E5E2DC;padding:4px;font-weight:700;vertical-align:top;">${esc(g.floor)}</td>`:''}<td style="border:1px solid #E5E2DC;padding:4px;">${esc(x.name)}</td><td style="border:1px solid #E5E2DC;padding:4px;">${esc(x.formula)}</td><td style="border:1px solid #E5E2DC;padding:4px;">${esc(x.area)}</td></tr>`).join('') + `<tr><td colspan="2" style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${esc(g.floor)}小計</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${g.rows.reduce((s,x)=>s+(parseFloat(x.area)||0),0).toFixed(2)}</td></tr>`).join('')}
+                        <tr><td colspan="3" style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">總樓地板面積</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.buildings.reduce((s,g)=>s+g.rows.reduce((a,x)=>a+(parseFloat(x.area)||0),0),0).toFixed(2)} 平方公尺</td></tr></tbody>
+                    </table>
+                </div>` : ''}
+
+<div class="re-pdf-card">
                     <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>四、案件調查</span></div>
                     <div class="re-pdf-grid">
                         <div class="re-pdf-item full">
