@@ -358,7 +358,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">地理環境</label>
-                                    <textarea id="re-geo" rows="2" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                    <textarea id="re-geo" rows="3" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">帶看地址</label>
@@ -366,7 +366,7 @@
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">備註</label>
-                                    <textarea id="re-invest-note" rows="2" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                    <textarea id="re-invest-note" rows="5" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -501,7 +501,7 @@
             '<div><label class="' + lab + '">單價（萬元/坪）</label><input type="text" class="rpr-unit ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總面積（坪）</label><input type="text" class="rpr-area ' + inp + '"></div>' +
             '<div><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>' +
-            '<div style="grid-column:1 / -1;"><label class="' + lab + '">備註</label><input type="text" class="rpr-note ' + inp + '"></div>';
+            '<div style="grid-column:1 / -1;"><label class="' + lab + '">備註</label><textarea rows="2" class="rpr-note ' + inp + '" style="resize:vertical;"></textarea></div>';
         row.querySelector('.rpr-loc').value = d.loc || '';
         row.querySelector('.rpr-total').value = d.total || '';
         row.querySelector('.rpr-date').value = d.date || '';
@@ -573,11 +573,11 @@
         const g = document.createElement('div');
         g.className = 'rb-group border border-stone-100 rounded-xl p-3 space-y-2';
         g.innerHTML =
-            '<div class="flex items-center gap-2">' +
+            '<div class="flex items-center gap-2" style="flex-wrap:wrap;">' +
             '<input type="text" class="rb-floor px-2 py-1.5 border border-stone-200 rounded-lg text-xs font-bold focus:outline-none focus:border-[#C59B63]" placeholder="一樓" style="width:110px;">' +
             '<button type="button" class="rb-add px-3 py-1.5 bg-white border border-[#C59B63] text-[#B38952] rounded-lg text-xs font-bold cursor-pointer">＋新增項目</button>' +
             '<button type="button" class="rb-gdel px-3 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此樓層</button>' +
-            '<span class="rb-subtotal text-xs font-bold text-stone-700"></span></div>' +
+            '<span class="rb-subtotal text-xs font-bold text-stone-700" style="flex-basis:100%;white-space:nowrap;"></span></div>' +
             '<div class="rb-rows space-y-2" style="overflow-x:auto;-webkit-overflow-scrolling:touch;"></div>';
         g.querySelector('.rb-floor').value = d.floor || '';
         g.querySelector('.rb-add').addEventListener('click', e => window.addReBuildingRow(e.currentTarget));
