@@ -429,7 +429,7 @@
             tShare += parseFloat(r.querySelector('.rp-share-area').value) || 0;
         });
         const el = document.getElementById('re-parcels-total');
-        if (el) el.textContent = tArea ? ('總面積：' + tArea.toFixed(2) + ' 平方公尺 / ' + (tArea*0.3025).toFixed(2) + ' 坪　｜　總持分：' + tShare.toFixed(2) + ' 平方公尺 / ' + (tShare*0.3025).toFixed(2) + ' 坪') : '';
+        if (el) el.innerHTML = tArea ? ('<span style="display:block;">總面積：' + tArea.toFixed(2) + ' 平方公尺 / ' + (tArea*0.3025).toFixed(2) + ' 坪</span><span style="display:block;">總持分：' + tShare.toFixed(2) + ' 平方公尺 / ' + (tShare*0.3025).toFixed(2) + ' 坪</span>') : '';
     }
     window.addReParcel = function (d) {
         d = d || {};
