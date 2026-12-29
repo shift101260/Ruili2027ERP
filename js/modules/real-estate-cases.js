@@ -510,8 +510,10 @@
 
     function evalFormula(s) {
         if (!s) return 0;
-        const expr = String(s).replace(/[xX×]/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')').replace(/\[|\]/g, m => m === '[' ? '(' : ')').replace(/,/g, '');
+        let expr = String(s).replace(/[xX×]/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')').replace(/\[|\]/g, m => m === '[' ? '(' : ')').replace(/,/g, '');
         if (!/^[\d\.\+\-\*\/\(\)\s]+$/.test(expr)) return 0;
+        let bal = 0; for (const ch of expr) { if (ch === '(') bal++; if (ch === ')') bal--; }
+        while (bal > 0) { expr += ')'; bal--; }
         try { const v = Function('"use strict";return(' + expr + ')')(); return isFinite(v) ? v : 0; } catch (e) { return 0; }
     }
     function buildingCalc() {
