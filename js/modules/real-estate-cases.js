@@ -366,7 +366,7 @@
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">備註</label>
-                                    <textarea id="re-invest-note" rows="5" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                    <textarea id="re-invest-note" rows="8" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -648,7 +648,7 @@
                 else window.addReParcel({ no: item.landNo || '' });
                                 document.getElementById('re-geo').value = item.geo || '';
                 document.getElementById('re-visit-address').value = item.visitAddress || '';
-                document.getElementById('re-invest-note').value = item.investNote || '';
+                const __in = document.getElementById('re-invest-note'); __in.value = item.investNote || ''; setTimeout(() => { __in.style.height = 'auto'; __in.style.height = Math.max(__in.scrollHeight, 120) + 'px'; }, 50);
                 const prbox = document.getElementById('re-prices'); if (prbox) prbox.innerHTML = '';
                 if (item.prices && item.prices.length) item.prices.forEach(x => window.addRePrice(x));
                 else window.addRePrice();
