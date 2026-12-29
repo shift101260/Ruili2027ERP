@@ -473,16 +473,16 @@
         d = d || {};
         const box = document.getElementById('re-prices'); if (!box) return;
         const row = document.createElement('div');
-        row.className = 'rpr-row grid grid-cols-2 sm:grid-cols-3 gap-2 border border-stone-100 rounded-xl p-3';
+        row.className = 'rpr-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '2fr 1fr 1.2fr 1fr 1fr auto'; row.style.alignItems = 'end';
         const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
         const lab = 'block text-[11px] font-bold text-stone-600 mb-1';
         row.innerHTML =
-            '<div class="col-span-2 sm:col-span-3"><label class="' + lab + '">地段位置或門牌</label><input type="text" class="rpr-loc ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">地段位置或門牌</label><input type="text" class="rpr-loc ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總價</label><input type="text" class="rpr-total ' + inp + '"></div>' +
             '<div><label class="' + lab + '">交易日期</label><input type="date" class="rpr-date ' + inp + '"></div>' +
             '<div><label class="' + lab + '">單價（萬元/坪）</label><input type="text" class="rpr-unit ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總面積（坪）</label><input type="text" class="rpr-area ' + inp + '"></div>' +
-            '<div class="col-span-2 sm:col-span-3 text-right"><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此筆</button></div>';
+            '<div><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
         row.querySelector('.rpr-loc').value = d.loc || '';
         row.querySelector('.rpr-total').value = d.total || '';
         row.querySelector('.rpr-date').value = d.date || '';
