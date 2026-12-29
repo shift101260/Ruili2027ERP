@@ -425,13 +425,13 @@
         const shareArea = area * ratio;
         row.querySelector('.rp-share-area').value = shareArea ? shareArea.toFixed(2) : '';
         row.querySelector('.rp-share-ping').value = shareArea ? (shareArea * 0.3025).toFixed(2) : '';
-        let ta = 0, tp = 0;
+        let tArea = 0, tShare = 0;
         document.querySelectorAll('#re-parcels .rp-row').forEach(r => {
-            ta += parseFloat(r.querySelector('.rp-share-area').value) || 0;
-            tp += parseFloat(r.querySelector('.rp-share-ping').value) || 0;
+            tArea += parseFloat(r.querySelector('.rp-area').value) || 0;
+            tShare += parseFloat(r.querySelector('.rp-share-area').value) || 0;
         });
         const el = document.getElementById('re-parcels-total');
-        if (el) el.textContent = ta ? ('持分合計：' + ta.toFixed(2) + ' 平方公尺 / ' + tp.toFixed(2) + ' 坪') : '';
+        if (el) el.textContent = tArea ? ('總面積：' + tArea.toFixed(2) + ' 平方公尺 / ' + (tArea*0.3025).toFixed(2) + ' 坪　｜　總持分：' + tShare.toFixed(2) + ' 平方公尺 / ' + (tShare*0.3025).toFixed(2) + ' 坪') : '';
     }
     window.addReParcel = function (d) {
         d = d || {};
@@ -442,18 +442,14 @@
         const lab = 'block text-[11px] font-bold text-stone-600 mb-1';
         row.innerHTML =
             '<div><label class="' + lab + '">地號</label><input type="text" class="rp-no ' + inp + '"></div>' +
-            '<div><label class="' + lab + '">都內/都外</label><select class="rp-zone ' + inp + '"><option value="">請選擇</option><option value="都內">都內</option><option value="都外">都外</option></select></div>' +
-            '<div><label class="' + lab + '">類別</label><input type="text" class="rp-type ' + inp + '"></div>' +
-            '<div><label class="' + lab + '">用途</label><input type="text" class="rp-use ' + inp + '"></div>' +
+            '<div><label class="' + lab + '">公告現值</label><input type="text" class="rp-announced ' + inp + '"></div>' +
             '<div><label class="' + lab + '">平方公尺</label><input type="number" step="any" class="rp-area ' + inp + '"></div>' +
             '<div><label class="' + lab + '">持分（如 1/2）</label><input type="text" class="rp-share ' + inp + '" placeholder="1/1"></div>' +
             '<div><label class="' + lab + '">持分平方公尺</label><input type="text" readonly class="rp-share-area ' + inp + ' bg-stone-50"></div>' +
             '<div><label class="' + lab + '">持分坪數</label><input type="text" readonly class="rp-share-ping ' + inp + ' bg-stone-50"></div>' +
             '<div class="col-span-2 sm:col-span-4 text-right"><button type="button" class="rp-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此地號</button></div>';
         row.querySelector('.rp-no').value = d.no || '';
-        row.querySelector('.rp-zone').value = d.zone || '';
-        row.querySelector('.rp-type').value = d.type || '';
-        row.querySelector('.rp-use').value = d.use || '';
+        row.querySelector('.rp-announced').value = d.announced || '';
         row.querySelector('.rp-area').value = d.area || '';
         row.querySelector('.rp-share').value = d.share || '';
         row.querySelectorAll('.rp-area,.rp-share').forEach(el => el.addEventListener('input', () => parcelCalc(row)));
@@ -464,14 +460,12 @@
     function collectParcels() {
         return Array.from(document.querySelectorAll('#re-parcels .rp-row')).map(r => ({
             no: r.querySelector('.rp-no').value.trim(),
-            zone: r.querySelector('.rp-zone').value,
-            type: r.querySelector('.rp-type').value.trim(),
-            use: r.querySelector('.rp-use').value.trim(),
+            announced: r.querySelector('.rp-announced').value.trim(),
             area: r.querySelector('.rp-area').value.trim(),
             share: r.querySelector('.rp-share').value.trim(),
             shareArea: r.querySelector('.rp-share-area').value,
             sharePing: r.querySelector('.rp-share-ping').value
-        })).filter(x => x.no || x.area || x.type || x.use);
+        })).filter(x => x.no || x.area || x.announced);
     }
 
 
@@ -743,9 +737,10 @@
                 <div class="re-pdf-card">
                     <div class="re-pdf-card-title"><span class="re-pdf-dot"></span><span>地號明細</span></div>
                     <table style="width:100%;border-collapse:collapse;font-size:11px;">
-                        <thead><tr>${['地號','都內/都外','類別','用途','平方公尺','持分','持分平方公尺','持分坪數'].map(h => `<th style="border:1px solid #E5E2DC;padding:4px;background:#FAF8F5;text-align:left;">${h}</th>`).join('')}</tr></thead>
-                        <tbody>${item.parcels.map(x => `<tr>${[x.no,x.zone,x.type,x.use,x.area,x.share,x.shareArea,x.sharePing].map(v => `<td style="border:1px solid #E5E2DC;padding:4px;">${esc(v || '')}</td>`).join('')}</tr>`).join('')}
-                        <tr><td colspan="6" style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">持分合計</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.parcels.reduce((s,x)=>s+(parseFloat(x.shareArea)||0),0).toFixed(2)}</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.parcels.reduce((s,x)=>s+(parseFloat(x.sharePing)||0),0).toFixed(2)}</td></tr></tbody>
+                        <thead><tr>${['地號','公告現值','平方公尺','持分','持分平方公尺','持分坪數'].map(h => `<th style="border:1px solid #E5E2DC;padding:4px;background:#FAF8F5;text-align:left;">${h}</th>`).join('')}</tr></thead>
+                        <tbody>${item.parcels.map(x => `<tr>${[x.no,x.announced,x.area,x.share,x.shareArea,x.sharePing].map(v => `<td style="border:1px solid #E5E2DC;padding:4px;">${esc(v || '')}</td>`).join('')}</tr>`).join('')}
+                        <tr><td colspan="2" style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">總面積</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.parcels.reduce((s,x)=>s+(parseFloat(x.area)||0),0).toFixed(2)} 平方公尺</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${(item.parcels.reduce((s,x)=>s+(parseFloat(x.area)||0),0)*0.3025).toFixed(2)} 坪</td><td colspan="2" style="border:1px solid #E5E2DC;padding:4px;"></td></tr>
+                        <tr><td colspan="2" style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">總持分</td><td colspan="2" style="border:1px solid #E5E2DC;padding:4px;"></td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.parcels.reduce((s,x)=>s+(parseFloat(x.shareArea)||0),0).toFixed(2)} 平方公尺</td><td style="border:1px solid #E5E2DC;padding:4px;font-weight:700;">${item.parcels.reduce((s,x)=>s+(parseFloat(x.sharePing)||0),0).toFixed(2)} 坪</td></tr></tbody>
                     </table>
                 </div>` : ''}
 
