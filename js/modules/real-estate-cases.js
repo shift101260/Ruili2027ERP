@@ -725,10 +725,18 @@
     };
 
     // 一鍵匯出 A4 PDF
-    window.printRealEstateCase = function (id) {
+    window.printRealEstateCase = async function (id) {
         injectPrintStyle();
-        const item = loadCases().find(c => c.id === id);
+        let item = loadCases().find(c => c.id === id);
         if (!item) return;
+        try {
+            const sb = window.supabaseClient;
+            if (sb) {
+                const { data } = await sb.from('real_estate_cases').select('*').eq('id', id).single();
+                const rec = data && (data.data || data.payload || data.record);
+                if (rec && rec.photos && rec.photos.length && !(item.photos && item.photos.length)) item = { ...item, photos: rec.photos };
+            }
+        } catch (e) {}
 
         let area = document.getElementById('re-print-area');
         if (!area) {
