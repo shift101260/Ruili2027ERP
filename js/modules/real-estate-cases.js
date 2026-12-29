@@ -284,7 +284,7 @@
 
                         <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
                             <div class="flex items-center justify-between border-b border-stone-100 pb-2">
-                                <div class="font-bold text-[#2C2A29]">地號明細（可新增／刪減）</div>
+                                <div class="font-bold text-[#2C2A29]">地號明細</div>
                                 <button type="button" onclick="window.addReParcel()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增地號</button>
                             </div>
                             <div id="re-parcels" class="space-y-3"></div>
@@ -331,27 +331,22 @@
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">備註</label>
                                     <textarea id="re-note" rows="3" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
                                 </div>
-                                <div class="sm:col-span-2">
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">照片（可多選上傳，列印時接續於後頁）</label>
-                                    <input type="file" id="re-photo-input" accept="image/*" multiple onchange="window.handleRealEstatePhotoUpload(event)" class="text-xs">
-                                    <div id="re-photo-preview" class="grid grid-cols-4 gap-2 mt-2"></div>
-                                </div>
+
                             </div>
                         </div>
                         <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
                             <div class="font-bold text-[#2C2A29] border-b border-stone-100 pb-2">案件調查</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div class="sm:col-span-2">
-                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">地理環境</label>
-                                    <textarea id="re-geo" rows="2" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
-                                </div>
-                            </div>
+
                             <div class="flex items-center justify-between">
                                 <div class="text-xs font-bold text-stone-700">實價登錄</div>
                                 <button type="button" onclick="window.addRePrice()" class="px-3 py-1.5 bg-[#C59B63] hover:bg-[#B38952] text-white border-0 rounded-xl text-xs font-bold cursor-pointer">＋新增實價登錄</button>
                             </div>
                             <div id="re-prices" class="space-y-3"></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold text-stone-600 mb-1">地理環境</label>
+                                    <textarea id="re-geo" rows="2" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
+                                </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-bold text-stone-600 mb-1">帶看地址</label>
                                     <input type="text" id="re-visit-address" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63]">
@@ -361,6 +356,11 @@
                                     <textarea id="re-invest-note" rows="2" class="w-full box-border px-3 py-2 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#C59B63] resize-y"></textarea>
                                 </div>
                             </div>
+                        </div>
+                        <div class="bg-white border border-[#E5E2DC] rounded-xl p-4 space-y-3">
+                            <div class="font-bold text-[#2C2A29] border-b border-stone-100 pb-2">照片</div>
+                            <input type="file" id="re-photo-input" accept="image/*" multiple onchange="window.handleRealEstatePhotoUpload(event)" class="text-xs">
+                            <div id="re-photo-preview" class="grid grid-cols-4 gap-2 mt-2"></div>
                         </div>
                     </form>
 
@@ -437,7 +437,7 @@
         d = d || {};
         const box = document.getElementById('re-parcels'); if (!box) return;
         const row = document.createElement('div');
-        row.className = 'rp-row grid grid-cols-2 sm:grid-cols-4 gap-2 border border-stone-100 rounded-xl p-3';
+        row.className = 'rp-row grid gap-2 border border-stone-100 rounded-xl p-3'; row.style.gridTemplateColumns = '2fr 1fr 1fr 1fr 1fr 1fr auto'; row.style.alignItems = 'end';
         const inp = 'w-full box-border px-2 py-1.5 border border-stone-200 rounded-lg text-xs focus:outline-none focus:border-[#C59B63]';
         const lab = 'block text-[11px] font-bold text-stone-600 mb-1';
         row.innerHTML =
@@ -447,7 +447,7 @@
             '<div><label class="' + lab + '">持分（如 1/2）</label><input type="text" class="rp-share ' + inp + '" placeholder="1/1"></div>' +
             '<div><label class="' + lab + '">持分平方公尺</label><input type="text" readonly class="rp-share-area ' + inp + ' bg-stone-50"></div>' +
             '<div><label class="' + lab + '">持分坪數</label><input type="text" readonly class="rp-share-ping ' + inp + ' bg-stone-50"></div>' +
-            '<div class="col-span-2 sm:col-span-4 text-right"><button type="button" class="rp-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此地號</button></div>';
+            '<div><button type="button" class="rp-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
         row.querySelector('.rp-no').value = d.no || '';
         row.querySelector('.rp-announced').value = d.announced || '';
         row.querySelector('.rp-area').value = d.area || '';
