@@ -749,7 +749,7 @@
         try { saveCases(list); } catch { localOk = false; try { saveCases(list.map(x => x.id === record.id ? { ...x, photos: [] } : x)); } catch {} }
         const cloudOk = await cloudUpsert('real_estate_cases', record);
         if (!cloudOk) { alert('雲端儲存失敗，照片可能存不起來，請檢查網路後再按一次儲存。'); return; }
-        if (!localOk) alert('照片已存到雲端（本機空間不足，本機不留照片，開啟時會從雲端載入）。');
+        if (!localOk) alert('照片已存檔雲端');
         window.closeRealEstateModal();
         window.renderRealEstateCasesView();
     };
