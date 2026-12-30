@@ -463,7 +463,7 @@
             '<div><label class="' + lab + '">持分（照謄本寫）</label><input type="text" class="rp-share ' + inp + '" placeholder="10000分之1310"></div>' +
             '<div><label class="' + lab + '">持分平方公尺</label><input type="text" readonly class="rp-share-area ' + inp + ' bg-stone-50"></div>' +
             '<div><label class="' + lab + '">持分坪數</label><input type="text" readonly class="rp-share-ping ' + inp + ' bg-stone-50"></div>' +
-            '<div><button type="button" class="rp-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
+            '<div><button type="button" class="rp-del px-2 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg text-sm cursor-pointer" title="刪除"><i class="fa-regular fa-trash-can"></i></button></div>';
         row.querySelector('.rp-no').value = d.no || '';
         row.querySelector('.rp-owner').value = d.owner || '';
         row.querySelector('.rp-announced').value = d.announced || '';
@@ -500,7 +500,7 @@
             '<div><label class="' + lab + '">交易日期</label><input type="text" placeholder="2026/12/29" class="rpr-date ' + inp + '"></div>' +
             '<div><label class="' + lab + '">單價（萬元/坪）</label><input type="text" class="rpr-unit ' + inp + '"></div>' +
             '<div><label class="' + lab + '">總面積（坪）</label><input type="text" class="rpr-area ' + inp + '"></div>' +
-            '<div><button type="button" class="rpr-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>' +
+            '<div><button type="button" class="rpr-del px-2 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg text-sm cursor-pointer" title="刪除"><i class="fa-regular fa-trash-can"></i></button></div>' +
             '<div style="grid-column:1 / -1;"><label class="' + lab + '">備註</label><textarea rows="2" class="rpr-note ' + inp + '" style="resize:vertical;"></textarea></div>';
         row.querySelector('.rpr-loc').value = d.loc || '';
         row.querySelector('.rpr-total').value = d.total || '';
@@ -559,7 +559,7 @@
             '<div><label class="' + lab + '">名稱</label><input type="text" class="rb-name ' + inp + '" placeholder="廠房"></div>' +
             '<div><label class="' + lab + '">計算式</label><input type="text" class="rb-formula ' + inp + '" placeholder="10.40x36.45-(3.03x6.36)"></div>' +
             '<div><label class="' + lab + '">面積（平方公尺）</label><input type="text" readonly class="rb-area ' + inp + ' bg-stone-50"></div>' +
-            '<div><button type="button" class="rb-del px-3 py-1 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除</button></div>';
+            '<div><button type="button" class="rb-del px-2 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg text-sm cursor-pointer" title="刪除"><i class="fa-regular fa-trash-can"></i></button></div>';
         row.querySelector('.rb-name').value = d.name || '';
         row.querySelector('.rb-formula').value = d.formula || '';
         row.querySelector('.rb-formula').addEventListener('input', buildingCalc);
@@ -576,7 +576,7 @@
             '<div class="flex items-center gap-2" style="flex-wrap:wrap;">' +
             '<input type="text" class="rb-floor px-2 py-1.5 border border-stone-200 rounded-lg text-xs font-bold focus:outline-none focus:border-[#C59B63]" placeholder="一樓" style="width:110px;">' +
             '<button type="button" class="rb-add px-3 py-1.5 bg-white border border-[#C59B63] text-[#B38952] rounded-lg text-xs font-bold cursor-pointer">＋新增項目</button>' +
-            '<button type="button" class="rb-gdel px-3 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg text-xs font-bold cursor-pointer">刪除此樓層</button>' +
+            '<button type="button" class="rb-gdel px-2 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg text-sm cursor-pointer" title="刪除此樓層"><i class="fa-regular fa-trash-can"></i></button>' +
             '<span class="rb-subtotal text-xs font-bold text-stone-700" style="flex-basis:100%;white-space:nowrap;"></span></div>' +
             '<div class="rb-rows space-y-2" style="overflow-x:auto;-webkit-overflow-scrolling:touch;"></div>';
         g.querySelector('.rb-floor').value = d.floor || '';
